@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import {
   Review,
   Finding,
+  ConventionCandidate,
+  ConventionExtractionResult,
   Intent,
   BlastRadius,
   Risks,
@@ -220,5 +222,31 @@ describe('platform DTOs', () => {
         commits: [],
       }),
     ).not.toThrow();
+  });
+});
+
+describe('conventions contracts', () => {
+  const candidate = {
+    id: 'c1',
+    rule: 'Use async/await.',
+    evidence_path: 'src/a.ts',
+    evidence_snippet: 'const a = await load();',
+    confidence: 0.9,
+    status: 'pending',
+    start_line: 1,
+    end_line: 3,
+    commit_sha: 'a1b2c3d4',
+    github_url: 'https://github.com/o/r/blob/a1b2c3d4/src/a.ts#L1-L3',
+  };
+
+  it('ConventionExtractionResult carries candidates and counts', () => {
+    const result = ConventionExtractionResult.parse({ candidates: [candidate], found: 2, dropped: 1 });
+    expect(result.candidates[0]!.status).toBe('pending');
+  });
+
+  it('rejects an unknown status and the old accepted flag', () => {
+    expect(ConventionCandidate.safeParse({ ...candidate, status: 'done' }).success).toBe(false);
+    const { status: _status, ...legacy } = candidate;
+    expect(ConventionCandidate.safeParse({ ...legacy, accepted: true }).success).toBe(false);
   });
 });

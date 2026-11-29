@@ -1,4 +1,5 @@
-import { pgTable, uuid, text, jsonb, timestamp, doublePrecision, boolean, vector, index } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, text, jsonb, timestamp, doublePrecision, integer, vector, index, check } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 import { now } from './_shared';
 import { workspaces } from './core';
 import { repos } from './repos';
@@ -38,5 +39,12 @@ export const conventions = pgTable('conventions', {
   evidencePath: text('evidence_path'),
   evidenceSnippet: text('evidence_snippet'),
   confidence: doublePrecision('confidence'),
-  accepted: boolean('accepted').notNull().default(false),
-});
+  status: text('status', { enum: ['pending', 'accepted', 'rejected'] }).notNull().default('pending'),
+  /** Evidence location, fixed at extraction time (1-based, inclusive). */
+  startLine: integer('start_line'),
+  endLine: integer('end_line'),
+  /** Clone HEAD the evidence was verified against. */
+  commitSha: text('commit_sha'),
+}, (t) => ({
+  statusCheck: check('conventions_status_check', sql`${t.status} in ('pending', 'accepted', 'rejected')`),
+}));
