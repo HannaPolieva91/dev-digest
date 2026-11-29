@@ -40,6 +40,9 @@ const candidate = (rule: string, extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
+/** A second, different proof in the same file. */
+const OTHER_PROOF = { evidence_snippet: 'export async function getUser(id: string) {' };
+
 d('conventions service: extract', () => {
   let pg: PgFixture;
   let workspaceId: string;
@@ -123,13 +126,34 @@ d('conventions service: extract', () => {
     const [first] = await stored();
     await setup([]).service.update(workspaceId, first!.id, { status: 'accepted' });
 
-    await setup([candidate('Second run.')]).service.extract(workspaceId, repoId);
-    await setup([candidate('Third run.')]).service.extract(workspaceId, repoId);
+    await setup([candidate('Second run.', OTHER_PROOF)]).service.extract(workspaceId, repoId);
+    await setup([candidate('Third run.', OTHER_PROOF)]).service.extract(workspaceId, repoId);
     expect((await stored()).map((r) => r.rule).sort()).toEqual(['Await queries.', 'Third run.']);
 
     const none = await setup([candidate('x', { evidence_path: 'src/nope.ts' })]).service.extract(workspaceId, repoId);
     expect(none).toEqual({ candidates: [], found: 1, dropped: 1 });
     expect(await stored()).toHaveLength(2);
+  });
+
+  it('does not propose a proof the user already accepted or rejected', async () => {
+    const pending = (await stored()).find((r) => r.status === 'pending')!;
+    await setup([]).service.update(workspaceId, pending.id, { status: 'rejected' });
+
+    const logged: { reason?: string }[] = [];
+    const log = { info: (o: object) => void logged.push(o), error: () => {} };
+    const again = await setup([
+      // reworded rules, re-spaced snippets: same proofs as the accepted and the rejected one
+      candidate('Reworded accepted.', { evidence_snippet: 'const user = await db.users.find(id); return user;' }),
+      candidate('Reworded rejected.', OTHER_PROOF),
+      candidate('Missing file.', { evidence_path: 'src/other.ts' }),
+    ]).service.extract(workspaceId, repoId, log);
+
+    expect(logged.flatMap((l) => l.reason ?? [])).toEqual(['duplicate', 'duplicate', 'snippet_not_found']);
+    expect(again).toEqual({ candidates: [], found: 3, dropped: 1 });
+    expect((await stored()).map((r) => [r.rule, r.status]).sort()).toEqual([
+      ['Await queries.', 'accepted'],
+      ['Third run.', 'rejected'],
+    ]);
   });
 });
 
@@ -219,7 +243,7 @@ d('conventions API', () => {
   });
 
   it('a schema failure is a 502 after one call and changes nothing', async () => {
-    const seeded = await makeApp({ candidates: [candidate('Pending one.')] });
+    const seeded = await makeApp({ candidates: [candidate('Pending one.', OTHER_PROOF)] });
     await extract(seeded.app);
     const before = await list(seeded.app);
     expect(before.map((c: { status: string }) => c.status).sort()).toEqual(['accepted', 'pending']);

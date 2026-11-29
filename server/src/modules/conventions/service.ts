@@ -109,7 +109,9 @@ export class ConventionsService {
     const answer = await this.askModel(llm, model, sample, log);
 
     const grounded: NewConvention[] = [];
-    const seen = new Set<string>();
+    // Proofs the user already decided on are taken; so is each proof once it is used below.
+    const decided = (await this.repo.list(workspaceId, repoId)).filter((row) => row.status !== 'pending');
+    const seen = new Set(decided.map((row) => evidenceKey(row.evidencePath ?? '', row.evidenceSnippet ?? '')));
     let duplicates = 0;
     for (const candidate of answer.candidates) {
       const path = normalizeRepoPath(candidate.evidence_path);
@@ -121,7 +123,7 @@ export class ConventionsService {
         continue;
       }
       const { evidence } = check;
-      // Same proof twice: the model lists the strongest first, so that one stays.
+      // Same proof twice in one answer: the model lists the strongest first, so that one stays.
       const key = evidenceKey(path, evidence.snippet);
       if (seen.has(key)) {
         duplicates++;
@@ -146,7 +148,7 @@ export class ConventionsService {
     log.info({ repoId, found, dropped, duplicates, saved: grounded.length }, 'conventions: evidence check done');
 
     // Nothing proven → keep what the user already has.
-    if (grounded.length === 0) return { candidates: [], found, dropped };
+    if (found === dropped) return { candidates: [], found, dropped };
     const rows = await this.repo.replacePending(workspaceId, repoId, grounded);
     return { candidates: rows.map((row) => toConventionDto(row, repo.fullName)), found, dropped };
   }
