@@ -1,0 +1,1 @@
+export { EmptyDetail } from "./EmptyDetail";

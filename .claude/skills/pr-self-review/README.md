@@ -1,6 +1,6 @@
 # pr-self-review — README
 
-**Version:** 1.0.1 (2026-11-28) · **Owner:** DevDigest team · **Type:** workflow (skill dispatcher)
+**Version:** 1.0.2 (2026-11-29) · **Owner:** DevDigest team · **Type:** workflow (skill dispatcher)
 
 Human-facing notes. The agent reads `SKILL.md`, `references/` and runs `scripts/`.
 
@@ -11,7 +11,7 @@ Before a PR: collect the local diff since merge-base (+ uncommitted + untracked)
 ## How to run
 
 - `/pr-self-review` or `/pr-self-review --base origin/main`
-- or just say "ready, open a PR" — the skill triggers before `gh pr create` / `git push`.
+- Manual only (`disable-model-invocation: true`): the agent can't start it, it asks you to type the command.
 - Script alone (debugging): `node .claude/skills/pr-self-review/scripts/collect-diff.mjs | jq .buckets`
 
 ## Files
@@ -58,6 +58,8 @@ Before a PR: collect the local diff since merge-base (+ uncommitted + untracked)
 - Attach as a Skill to a DevDigest reviewer agent.
 
 ## Changelog
+
+- **1.0.2** (2026-11-29) — manual invocation only (`disable-model-invocation: true`, description updated); `appliedMigrationEdits` reports only changed, deleted or renamed `*.sql` in `server/src/db/migrations/` — generated `meta/*` (journal, snapshots) is ignored.
 
 - **1.0.1** (2026-11-28) — collect-diff: NUL-separated (`-z`) path parsing (spaces/non-ASCII), renames diffed against the old path (only real changes become hunks), `--base` validated. Found by the skill reviewing itself on its first run.
 

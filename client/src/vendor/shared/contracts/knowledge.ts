@@ -115,7 +115,7 @@ export type MemoryItem = z.infer<typeof MemoryItem>;
 export const SkillType = z.enum(['rubric', 'convention', 'security', 'custom']);
 export type SkillType = z.infer<typeof SkillType>;
 
-export const SkillSource = z.enum(['manual', 'imported_url', 'extracted', 'community']);
+export const SkillSource = z.enum(['manual', 'imported_url', 'imported_file', 'extracted', 'community']);
 export type SkillSource = z.infer<typeof SkillSource>;
 
 export const Skill = z.object({
@@ -139,6 +139,50 @@ export const CommunitySkill = z.object({
   desc: z.string(),
 });
 export type CommunitySkill = z.infer<typeof CommunitySkill>;
+
+/** One file found while importing a skill (.md or .zip). Only markdown is ever
+ *  read; everything else is listed as skipped and never executed or stored. */
+export const SkillImportFile = z.object({
+  path: z.string(),
+  status: z.enum(['used', 'skipped']),
+  reason: z.string().nullish(),
+});
+export type SkillImportFile = z.infer<typeof SkillImportFile>;
+
+/** Parsed core of an imported skill, shown for review BEFORE anything is saved. */
+export const SkillImportPreview = z.object({
+  name: z.string(),
+  description: z.string(),
+  type: SkillType,
+  body: z.string(),
+  files: z.array(SkillImportFile),
+  warnings: z.array(z.string()),
+});
+export type SkillImportPreview = z.infer<typeof SkillImportPreview>;
+
+/** One body snapshot of a skill (Versions tab). `note` null → UI shows an automatic label. */
+export const SkillVersion = z.object({
+  version: z.number().int(),
+  body: z.string(),
+  note: z.string().nullable(),
+  created_at: z.string(),
+});
+export type SkillVersion = z.infer<typeof SkillVersion>;
+
+/** The exact text a reviewer receives for this skill (formatSkill) and its token count. */
+export const SkillPromptBlock = z.object({
+  block: z.string(),
+  tokens: z.number().int(),
+});
+export type SkillPromptBlock = z.infer<typeof SkillPromptBlock>;
+
+/** Per-skill numbers for the skill list. `accept_rate` 0..1, null = no data. */
+export const SkillStatsSummary = z.object({
+  skill_id: z.string(),
+  agents: z.number().int(),
+  accept_rate: z.number().min(0).max(1).nullable(),
+});
+export type SkillStatsSummary = z.infer<typeof SkillStatsSummary>;
 
 // ---- Conventions ----
 export const ConventionCandidate = z.object({
@@ -189,5 +233,7 @@ export const AgentSkillLink = z.object({
   agent_id: z.string(),
   skill_id: z.string(),
   order: z.number().int(),
+  /** Per-agent switch; a disabled link keeps its order but is not prompted. */
+  enabled: z.boolean().default(true),
 });
 export type AgentSkillLink = z.infer<typeof AgentSkillLink>;

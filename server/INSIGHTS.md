@@ -15,11 +15,16 @@ Entry: `- YYYY-MM-DD — <insight>. Why: <reason>. Ref: path/to/file.ts:42 (symb
 ## Codebase Patterns
 - 2026-11-25 — Per-run cost was deliberately removed end-to-end in commit d45ab0d (migration 0009 dropped agent_runs.cost_usd) and restored in 0010 for the M1 cost badge; `git show d45ab0d` lists every touchpoint of the cost path. Why: reviewer-core always computed ReviewOutcome.costUsd, only persistence dropped it. Ref: server/src/modules/reviews/run-executor.ts:214 (ReviewRunExecutor, outcome.costUsd)
 - 2026-11-25 — New fields on RunStats must be `.optional()` (e.g. cost_usd): GET /runs/:id/trace returns the stored run_traces.trace jsonb as-is, so traces written before the field existed lack it. Why: a required field breaks parsing of every old run's drawer. Ref: server/src/vendor/shared/contracts/trace.ts:66 (RunStats.cost_usd; client copy client/src/vendor/shared/contracts/trace.ts:65)
+- 2026-11-28 — POST /agents/:id/skills used to accept any skill uuid with no workspace check (a skill from another workspace could be linked) and setSkills wasn't transactional; new link writes must go through AgentsService.assertSkillsInWorkspace (countSkillsInWorkspace) and the db.transaction in setSkills. Why: agent_skills has no workspace_id, so only the skills join scopes it. Ref: server/src/modules/agents/repository.ts:238 (countSkillsInWorkspace)
+- 2026-11-28 — Restoring a skill version whose body equals the current one returns 409 already_current, because SkillsRepository.update creates a version only when isBodyChange is true; the UI disables Restore for such rows. Why: a silent no-op would leave no new version behind a misleading "Restored" toast. Ref: server/src/modules/skills/service.ts:109 (SkillsService.restoreVersion)
 
 ## Tool & Library Notes
 - 2026-11-28 — `pnpm arch:check` exits 3 on the current tree because of 3 known baseline errors (repo-intel/service.ts → adapters, repos/service.ts → repo-intel/constants.ts); success means no violations beyond .claude/skills/pr-self-review/references/baseline.md, not exit 0. Why: the rules were added after the debt existed. Ref: server/package.json:12 (arch:check)
+- 2026-11-28 — fflate unzipSync's `filter` callback gets each entry's name/originalSize from the central directory BEFORE inflating, so we reject non-markdown and zip bombs there; a ValidationError thrown from the filter aborts the unzip and propagates unchanged. Why: post-inflate size checks would already have allocated the bomb. Ref: server/src/modules/skills/import.ts:150 (previewZip filter)
+- 2026-11-29 — Supersedes 2026-11-28 (fflate filter): filtering alone doesn't bound zip memory, so previewZip reads metadata only (filter returns false), caps summed compressed AND declared size, then inflates only the core entry. Why: originalSize is forgeable, stored entries are copied by compressed size, and entries may overlap. Ref: server/src/modules/skills/import.ts:203 (previewZip)
 
 ## Recurring Errors & Fixes
+- 2026-11-29 — A regex ending in `\s*(.*)$` on uploaded text backtracks quadratically when a line holds U+2028 (150k chars ≈ 35 s, blocks the server); match only the prefix, slice the rest, and fuzz every parser regex, not just the reported one. Why: `.` stops at U+2028, so `$` fails at every `\s*` position. Ref: server/src/modules/skills/import.ts:60 (splitFrontmatter)
 
 ## Session Notes
 

@@ -7,7 +7,7 @@
 | Answers | "What is true about DevDigest data?" | "What is the app doing now?" | "How does it look/react?" |
 | React? | no | yes (state, effects, Query, router) | yes (JSX) |
 | Form | pure function | hook | component + `styles.ts` |
-| Location | `helpers.ts` → route `helpers.ts` → `lib/<topic>.ts` | `lib/hooks/`, `components/<group>/hooks/` | `<Name>/<Name>.tsx` |
+| Location | `helpers.ts` → route `helpers.ts` → `lib/<topic>.ts` | `lib/hooks/`, `components/<group>/hooks/`, route `_hooks/` | `<Name>/<Name>.tsx` |
 
 Pure functions are trivial to test and reuse; logic inline in JSX, a page or a hook body is invisible to tests and gets duplicated.
 
@@ -43,6 +43,7 @@ with `helpers.test.ts` next to it.
 - Hooks own state and effects; they call pure functions for rules.
 - Server state: `lib/hooks/<domain>.ts` wraps `lib/api.ts` with TanStack Query; export it through `lib/hooks/index.ts`, import via `@/lib/hooks`.
 - Hooks of a shared component group: `components/<group>/hooks/useX.ts` (+ `index.ts`).
+- A hook only one route uses (UI/application state, no server calls): `app/<route>/_hooks/useX.ts`, imported by that route's page or components. The `_` prefix keeps the folder out of routing, like `_components/`. It moves to `components/<group>/hooks/` or `lib/` when a second route needs it.
 - A hook used by one component only can live in that component's folder as `useX.ts`.
 
 **Bad:**

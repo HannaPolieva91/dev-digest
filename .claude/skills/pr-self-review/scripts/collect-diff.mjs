@@ -127,11 +127,18 @@ const appliedMigrationEdits = [];
 const contractsChanged = [];
 const packagesTouched = new Set();
 
+// An applied migration is a *.sql that existed at merge-base. New files (A) and copies (C) don't
+// touch one; a rename (R) removes its old path. meta/* (journal, snapshots) is generated.
+const APPLIED_MIGRATION = /^server\/src\/db\/migrations\/(?!meta\/).+\.sql$/;
+
 for (const f of files) {
+  const before = f.oldPath ?? f.path;
+  if (!['A', 'C'].includes(f.status) && APPLIED_MIGRATION.test(before)) {
+    appliedMigrationEdits.push({ path: before, status: f.status });
+  }
   const { bucket, skip } = bucketOf(f.path);
   if (!bucket) { skipped.push({ path: f.path, reason: skip }); continue; }
   f.bucket = bucket;
-  if (bucket === 'migrations' && f.status !== 'A') appliedMigrationEdits.push({ path: f.path, status: f.status });
   if (bucket === 'contracts') contractsChanged.push(f.path);
   f.hunks = hunksFor(f);
   f.changedLines = f.hunks.reduce((s, h) => s + (h.deletionOnly ? 0 : h.end - h.start + 1), 0);
