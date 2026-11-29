@@ -1,6 +1,6 @@
 # Spec — API Contract Reviewer experiment (HW L03, part 2)
 
-> Owner: Hanna Polieva. Status: **draft**. Written 2026-11-29, after the part 1 implementation
+> Owner: Hanna Polieva. Status: **experiment run 2026-11-29**. Written 2026-11-29, after the part 1 implementation
 > ([conventions-extractor.md](conventions-extractor.md)).
 > No new code: the experiment runs in the existing app.
 
@@ -51,40 +51,54 @@ The client is unchanged in the PR on purpose.
 4. **Run B (with skills):** run the same agent on the same PR. Check in the trace that the Skills block lists exactly these four.
 5. Change nothing else between A and B (prompt, model, agent settings, PR head commit).
 
-Model output varies between runs, so one run per side is weak evidence. Recommended: three runs per side.
+Model output varies between runs, so each side is run three times.
 
 ## 6. Results
 
-One run per side so far (2026-11-29, Europe/Warsaw), PR head `1f4a493`, same agent, model and
-system prompt. **Preliminary:** the recommended repeats (§5) are not done.
+Three runs per side (2026-11-29, 21:26–21:44 Europe/Warsaw), PR head `1f4a493`, same agent,
+model and system prompt. The user prompt is identical within each side. C = CRITICAL, W = WARNING.
 
-| | Run A (no skills), 21:26 | Run B (4 skills), 21:27 |
+| Run | Side | B1 | B2 | B3 | S1 (control) | Score |
+|---|---|---|---|---|---|---|
+| `10a1eb5b` | A, no skills | C | W | W | W | 29 |
+| `6ee3b29f` | A, no skills | C | C | C | **C** | 0 |
+| `f6bc3531` | A, no skills | C | W | C | W | 6 |
+| `5c70db34` | B, 4 skills | C | C | W | **C** | 0 |
+| `fa9edf74` | B, 4 skills | C | W | C | W | 6 |
+| `6922db76` | B, 4 skills | C | C | C | **C** | 0 |
+
+| Measure | A (no skills) | B (4 skills) |
 |---|---|---|
-| Run id | `10a1eb5b` | `5c70db34` |
-| B1 route renamed | found, CRITICAL | found, CRITICAL |
-| B2 response field renamed | found, WARNING; the change is described inaccurately | found, CRITICAL; named as a rename |
-| B3 field became required | found, WARNING | found, WARNING |
-| S1 flagged as breaking (should be no) | flagged, WARNING | flagged, **CRITICAL** |
-| Missing deprecation mentioned | yes (B1) | yes (B1) |
-| Missing version bump / changelog | no finding | no finding; a changelog appears only in the B2 fix text |
-| Other findings (false positives) | none | none |
-| Verdict / score | `request_changes` / 29 | `request_changes` / 0 |
+| B1, B2, B3 found | 3/3 runs | 3/3 runs |
+| B1 rated CRITICAL | 3/3 | 3/3 |
+| B2 rated CRITICAL | 1/3 | 2/3 |
+| B3 rated CRITICAL | 2/3 | 2/3 |
+| B2 identified as the rename `tokens` → `token_count` | **0/3** | **3/3** |
+| Deprecation mentioned | 1/3 | **3/3** |
+| Changelog mentioned (in fix text) | 0/3 | 2/3 |
+| Missing version bump reported | 0/3 | 0/3 |
+| S1 flagged at all (should be no) | 3/3 | 3/3 |
+| S1 rated CRITICAL | 1/3 | 2/3 |
+| Other findings | none | none |
+| Verdict `request_changes` | 3/3 | 3/3 |
 | Skills block tokens | — | 1 211 |
-| Input / output tokens | 2 923 / 1 279 | 4 200 / 1 414 |
-| Cost | $0.00057 | $0.00074 |
+| Input tokens | 2 923 | 4 200 |
+| Output tokens | 1 279–1 566 | 1 321–1 414 |
+| Cost per run | $0.00035–0.00058 | $0.00034–0.00074 |
 
 Two earlier runs on the same PR (21:19, 21:23) used the **seeded** agent by mistake and are not
 part of the experiment.
 
-Conclusion (preliminary):
-- All three breaking changes were found with and without the skills.
-- With the skills, B2 got the correct severity and a better description.
-- With the skills, the control got worse (WARNING → CRITICAL), although `breaking-change` says a new
-  response field is not breaking. A likely cause, not verified: the `response-schema` line "schema/type
-  and actual returned object disagree → CRITICAL", since `Skill` has no `body_length`.
-- `semver-discipline` produced no finding about the missing version bump.
-- B3 stayed WARNING although `breaking-change` lists a newly required field as CRITICAL.
-- The system prompt defines no severity levels, which may explain the WARNINGs without skills.
+### Conclusion
+- The skills did **not** change detection: every breaking change was found in all six runs.
+- The clearest effect is **explanation quality**: only with the skills was B2 described as a field
+  rename, and deprecation came up in every run.
+- **Severity** differences (B2, B3, S1) are within run-to-run variation; three runs cannot separate them.
+- The skills did **not** fix the control: `body_length` was flagged in every run, although
+  `breaking-change` says a new response field is not breaking.
+- `semver-discipline` never produced a finding about the missing version bump.
+- Possible next steps (not tested): define severity levels and "additive changes are not findings"
+  inside the system prompt's existing sections, then repeat both sides.
 
 ## 7. Acceptance criteria
 - [ ] AC-12 API Contract Reviewer has 3–4 skills; the PR describes the without/with-skills experiment.
