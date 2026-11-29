@@ -18,12 +18,13 @@ import {
 import {
   checkEvidence,
   configPaths,
-  evidenceKey,
   isSkippedPath,
   normalizeRepoPath,
+  overlaps,
   selectSample,
   toConventionDto,
   topLevelDirs,
+  type ProofSpan,
   type SampleFile,
 } from './helpers.js';
 import {
@@ -117,7 +118,11 @@ export class ConventionsService {
     const grounded: NewConvention[] = [];
     // Proofs the user already decided on are taken; so is each proof once it is used below.
     const decided = (await this.repo.list(workspaceId, repoId)).filter((row) => row.status !== 'pending');
-    const seen = new Set(decided.map((row) => evidenceKey(row.evidencePath ?? '', row.evidenceSnippet ?? '')));
+    const taken: ProofSpan[] = decided.flatMap((row) =>
+      row.evidencePath && row.startLine && row.endLine
+        ? [{ path: row.evidencePath, startLine: row.startLine, endLine: row.endLine }]
+        : [],
+    );
     let duplicates = 0;
     for (const [index, candidate] of answer.candidates.entries()) {
       // Malformed, or past the item limit: both break the output schema.
@@ -138,13 +143,13 @@ export class ConventionsService {
       }
       const { evidence } = check;
       // Same proof twice in one answer: the model lists the strongest first, so that one stays.
-      const key = evidenceKey(path, evidence.snippet);
-      if (seen.has(key)) {
+      const span = { path, startLine: evidence.startLine, endLine: evidence.endLine };
+      if (taken.some((other) => overlaps(other, span))) {
         duplicates++;
         log.info({ repoId, reason: 'duplicate', path, rule: candidate.rule }, 'conventions: candidate dropped');
         continue;
       }
-      seen.add(key);
+      taken.push(span);
       grounded.push({
         rule: candidate.rule.trim(),
         evidencePath: path,

@@ -22,6 +22,7 @@ const USERS = [
   '  const user = await db.users.find(id);',
   '  return user;',
   '}',
+  'export const listUsers = () => db.users.findMany();',
 ].join('\n');
 
 const FILES = {
@@ -40,8 +41,8 @@ const candidate = (rule: string, extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
-/** A second, different proof in the same file. */
-const OTHER_PROOF = { evidence_snippet: 'export async function getUser(id: string) {' };
+/** A second proof in the same file, sharing no line with the default one. */
+const OTHER_PROOF = { evidence_snippet: 'export const listUsers = () => db.users.findMany();' };
 
 d('conventions service: extract', () => {
   let pg: PgFixture;
@@ -143,7 +144,8 @@ d('conventions service: extract', () => {
     const log = { info: (o: object) => void logged.push(o), error: () => {} };
     const again = await setup([
       // reworded rules, re-spaced snippets: same proofs as the accepted and the rejected one
-      candidate('Reworded accepted.', { evidence_snippet: 'const user = await db.users.find(id); return user;' }),
+      // one line more than the accepted proof: still the same place in the code
+      candidate('Reworded accepted.', { evidence_snippet: 'export async function getUser(id: string) {\n  const user = await db.users.find(id);' }),
       candidate('Reworded rejected.', OTHER_PROOF),
       candidate('Missing file.', { evidence_path: 'src/other.ts' }),
     ]).service.extract(workspaceId, repoId, log);

@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { posix } from 'node:path';
 import type { ConventionCandidate } from '@devdigest/shared';
 import type { ConventionRow } from './repository.js';
@@ -130,10 +129,16 @@ export function checkEvidence(path: string, content: string, snippet: string): E
   return evidence ? { evidence } : { reason: 'snippet_not_found' };
 }
 
-/** Two candidates with this key point at the same proof: `evidence_path` + snippet hash. */
-export function evidenceKey(path: string, snippet: string): string {
-  const hash = createHash('sha1').update(collapseWhitespace(snippet).text).digest('hex');
-  return `${path}\n${hash}`;
+/** Where a proof sits: 1-based, inclusive lines of one file. */
+export interface ProofSpan {
+  path: string;
+  startLine: number;
+  endLine: number;
+}
+
+/** Two proofs from the same file sharing at least one line count as the same proof. */
+export function overlaps(a: ProofSpan, b: ProofSpan): boolean {
+  return a.path === b.path && a.startLine <= b.endLine && b.startLine <= a.endLine;
 }
 
 /** Top-level directories that hold indexed files — where a package may live. */

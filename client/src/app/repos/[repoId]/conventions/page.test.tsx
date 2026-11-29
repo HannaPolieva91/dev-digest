@@ -134,6 +134,26 @@ describe("/repos/:repoId/conventions", () => {
     expect(screen.getByText("Rule a")).toBeInTheDocument();
   });
 
+  it("says how many candidates a re-scan added and how many decisions it kept", async () => {
+    rows = [candidate("a", { status: "accepted" }), candidate("b", { status: "rejected" }), candidate("c")];
+    api.post.mockResolvedValue({ candidates: [candidate("d")], found: 3, dropped: 1 });
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Re-scan" }));
+    expect(
+      await screen.findByText("Scan finished: 1 new candidate, 2 accepted or rejected kept."),
+    ).toBeInTheDocument();
+  });
+
+  it("says so when a re-scan only repeated what was already decided", async () => {
+    rows = [candidate("a", { status: "accepted" })];
+    api.post.mockResolvedValue({ candidates: [], found: 2, dropped: 0 });
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Re-scan" }));
+    expect(
+      await screen.findByText("Scan finished: no new candidates, 1 accepted or rejected kept."),
+    ).toBeInTheDocument();
+  });
+
   it("shows evidence with its lines, a GitHub link and the confidence", async () => {
     rows = [candidate("a")];
     renderPage();

@@ -17,6 +17,7 @@
     },
     "candidateCount": "{count, plural, one {# candidate} other {# candidates}} · grounded against sampled files",
     "noneGrounded": "{found} found, {dropped} dropped without evidence. Re-scan to try again.",
+    "scanSummary": "Scan finished: {added, plural, =0 {no new candidates} one {# new candidate} other {# new candidates}}, {kept} accepted or rejected kept.",
     "errors": {
       "repo_intel_off": "Repository intelligence is off. Turn it on (REPO_INTEL_ENABLED=true), then restart the API.",
       "repo_not_cloned": "The repository is not cloned yet. Wait for the clone to finish, or retry it.",

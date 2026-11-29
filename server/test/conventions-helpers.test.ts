@@ -6,7 +6,7 @@ import { SimpleGitClient } from '../src/adapters/git/simple-git.js';
 import {
   checkEvidence,
   configPaths,
-  evidenceKey,
+  overlaps,
   topLevelDirs,
   findEvidence,
   githubBlobUrl,
@@ -88,12 +88,21 @@ describe('checkEvidence', () => {
   });
 });
 
-describe('evidenceKey', () => {
-  it('ignores whitespace, but not the path or the code', () => {
-    const key = evidenceKey('a.ts', 'const a =  1;\n  go();');
-    expect(evidenceKey('a.ts', 'const a = 1; go();')).toBe(key);
-    expect(evidenceKey('b.ts', 'const a = 1; go();')).not.toBe(key);
-    expect(evidenceKey('a.ts', 'const a = 2; go();')).not.toBe(key);
+describe('overlaps', () => {
+  const span = (path: string, startLine: number, endLine: number) => ({ path, startLine, endLine });
+  const base = span('a.ts', 8, 18);
+
+  it.each([
+    ['the same lines', span('a.ts', 8, 18), true],
+    ['one line more', span('a.ts', 8, 19), true],
+    ['a part of it', span('a.ts', 10, 12), true],
+    ['a shared edge line', span('a.ts', 18, 25), true],
+    ['the next lines', span('a.ts', 19, 25), false],
+    ['earlier lines', span('a.ts', 1, 7), false],
+    ['another file', span('b.ts', 8, 18), false],
+  ])('%s → %s', (_name, other, expected) => {
+    expect(overlaps(base, other)).toBe(expected);
+    expect(overlaps(other, base)).toBe(expected);
   });
 });
 

@@ -36,11 +36,17 @@ export default function ConventionsPage() {
   }
 
   const hasCandidates = (candidates?.length ?? 0) > 0;
-  const run = () => extract.mutate();
+  // Decisions made before the run: they are what the run keeps.
+  const [kept, setKept] = React.useState(0);
+  const run = () => {
+    setKept((candidates ?? []).filter((c) => c.status !== "pending").length);
+    extract.mutate();
+  };
   const acceptedCount = acceptedOnly(candidates ?? []).length;
   const repoName = activeRepo?.name ?? t("repoFallback");
   const failure = extract.error && !extract.running ? extractionErrorMessage(extract.error) : null;
-  const noneGrounded = extract.data && !extract.running && isNoneGrounded(extract.data) ? extract.data : null;
+  const result = extract.running ? undefined : extract.data;
+  const noneGrounded = result && isNoneGrounded(result) ? result : null;
 
   return (
     <AppShell crumb={crumb}>
@@ -77,6 +83,12 @@ export default function ConventionsPage() {
         {noneGrounded && (
           <div role="status" style={s.notice("info")}>
             {t("noneGrounded", { found: noneGrounded.found, dropped: noneGrounded.dropped })}
+          </div>
+        )}
+
+        {result && !noneGrounded && (
+          <div role="status" style={s.notice("info")}>
+            {t("scanSummary", { added: result.candidates.length, kept })}
           </div>
         )}
 

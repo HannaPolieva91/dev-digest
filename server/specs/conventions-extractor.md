@@ -97,9 +97,10 @@ Where the design mocks show an out-of-scope element, this list wins. Inline edit
   The server computes `start_line` / `end_line` from the first match, records `commit_sha` (clone HEAD), and stores the **file's** text for those lines as `evidence_snippet`. Failing candidates are dropped **before** the DB write. Each is logged with a reason (`schema_invalid` (FR-3), `skipped_path`, `too_short`, `snippet_not_found`; a missing file is `snippet_not_found`).
 - **FR-5 List.** `GET /repos/:id/conventions` returns candidates with status, evidence path, line range, snippet, confidence and a GitHub link built from `commit_sha`.
 - **FR-6 Update one.** `PATCH /conventions/:id` changes `rule` text and/or status. Any status can move to any other (pending, accepted, rejected). Editing the rule keeps the status. All convention endpoints are workspace-scoped; another workspace's id returns 404.
-- **FR-7 No duplicates.** The key is `evidence_path` + hash of the whitespace-normalised snippet; it is computed, not stored.
-  - Within one run, only the first candidate with a key is saved (logged as `duplicate`).
-  - Re-scan (P3): a new candidate is skipped when an accepted or rejected one has the same key. A run whose grounded candidates are all duplicates still replaces the old pending ones.
+- **FR-7 No duplicates.** Two candidates are duplicates when they have the same `evidence_path` and their line ranges share at least one line. Nothing extra is stored.
+  - Within one run, only the first of overlapping candidates is saved (the rest are logged as `duplicate`).
+  - Re-scan (P3): a new candidate is skipped when it overlaps an accepted or rejected one.
+  - Trade-off: two different rules proved by overlapping lines collapse into one. The same rule proved from another place is not detected. A run whose grounded candidates are all duplicates still replaces the old pending ones.
 - **FR-8 Create skill.** The skill is saved via `POST /skills` with `type = convention`, `source = extracted`, and `evidence_files` = unique evidence paths. The body is built from **accepted** candidates only:
   ```
   # <skill name>
@@ -129,6 +130,7 @@ Where the design mocks show an out-of-scope element, this list wins. Inline edit
   - Empty state + **Run extraction** before the first run.
   - Loading state while running.
   - **Re-scan** after the first run.
+  - After a successful run: how many candidates are new and how many accepted or rejected ones were kept.
 - **FR-10 Candidate card:**
   - (1) rule
   - (2) evidence `path:Lstart–Lend` + code snippet; clicking the path opens the file on GitHub at those lines
