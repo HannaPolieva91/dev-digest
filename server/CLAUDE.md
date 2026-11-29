@@ -7,12 +7,9 @@ Search `server/docs/`, `server/specs/`, `server/INSIGHTS.md` for the topic befor
 - Tenancy: every domain table has `workspace_id`. Get it via `getContext()`
   (`server/src/modules/_shared/context.ts`) and filter by it in EVERY repository query.
 - ESM: relative imports carry the `.js` extension.
-- Module = `routes.ts` → `service.ts` → `repository.ts`. New feature = new module + one line
-  in `server/src/modules/index.ts` (static registry, no filesystem autoload).
+- Module layers, registration and DI → skill `onion-architecture` (`.claude/skills/onion-architecture/SKILL.md`).
 - Validate with Zod `schema: { params, body }` on the route; don't hand-roll `.parse(req.body)`.
 - Throw `AppError` / `NotFoundError` from `server/src/platform/errors.ts`.
-- DI via `server/src/platform/container.ts`: services depend on interfaces from
-  `@devdigest/shared`, not classes; tests inject mocks via `ContainerOverrides`.
 - Cross-module access via `container.*` (e.g. `container.agentsRepo`), never another module's folder.
 - repo-intel is reached ONLY through `container.repoIntel.*` — never its pipeline or repository.
 - Context enrichment is best-effort: on error/unindexed, omit the prompt section, don't throw.

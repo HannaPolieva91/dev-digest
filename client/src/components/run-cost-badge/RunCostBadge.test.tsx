@@ -5,7 +5,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { render, screen, cleanup } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import common from "../../../messages/en/common.json";
+import common from "@messages/en/common.json";
 import { formatUsd, formatTokenTotal } from "@/lib/format-cost";
 import { RunCostBadge, type RunCostBadgeProps } from "./RunCostBadge";
 

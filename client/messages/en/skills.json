@@ -2,100 +2,135 @@
   "page": {
     "crumbLab": "Skills Lab",
     "crumbSkills": "Skills",
-    "heading": "Skills",
-    "addSkill": "Add Skill",
+    "addSkill": "Add skill",
     "searchPlaceholder": "Search skills…",
-    "loadError": "Could not load skills.",
     "menu": {
-      "fromFile": "Import from file",
-      "fromUrl": "Import from URL",
-      "community": "Search community skills…"
+      "create": "Create from scratch",
+      "import": "Import from file (.md / .zip)"
     },
     "empty": {
       "title": "No skills yet",
-      "body": "Import a skill from a file, a URL, or the community catalog.",
-      "cta": "Import from file"
-    },
-    "selectPrompt": {
-      "title": "Select a skill",
-      "body": "Pick a skill on the left to preview its body."
+      "body": "Write a skill by hand or import a SKILL.md / .zip.",
+      "cta": "Create skill",
+      "import": "Import from file"
     }
+  },
+  "type": {
+    "rubric": "rubric",
+    "convention": "convention",
+    "security": "security",
+    "custom": "custom"
+  },
+  "source": {
+    "manual": "Manual",
+    "imported_url": "Imported (URL)",
+    "imported_file": "Imported",
+    "extracted": "Extracted",
+    "community": "Community"
+  },
+  "card": {
+    "needsVetting": "needs vetting",
+    "vettingTitle": "Imported from an untrusted source — read the body before enabling",
+    "toggle": "Enable {name}",
+    "agents": "{count, plural, =0 {no agents} one {# agent} other {# agents}}"
+  },
+  "form": {
+    "name": "Name",
+    "namePlaceholder": "branch-coverage-gate",
+    "description": "Description",
+    "descriptionHint": "This is the skill's interface. Write it as a directive the agent can act on: when to apply it and what to do (\"Use when a PR adds tests — flag …\").",
+    "descriptionPlaceholder": "Use when … — flag …",
+    "type": "Type",
+    "body": "Body (Markdown)",
+    "bodyHint": "Prompt text only — the rules the agent applies. Saving a changed body creates a new version.",
+    "bodyPlaceholder": "# Rule\nWhat to check, how to judge severity, what to ignore…",
+    "cancel": "Cancel",
+    "save": "Save skill",
+    "saving": "Saving…",
+    "create": "Create skill"
+  },
+  "create": {
+    "title": "Create a skill",
+    "subtitle": "A skill is text added to an agent's prompt. It cannot run code or call tools.",
+    "created": "Created \"{name}\"."
+  },
+  "import": {
+    "title": "Import a skill",
+    "subtitle": "Upload a SKILL.md or a .zip. Only markdown is read — nothing is executed, and nothing is saved until you confirm.",
+    "choose": "Choose file…",
+    "chooseHint": ".md, .markdown or .zip · up to 1 MB",
+    "parsing": "Reading…",
+    "trust": "An imported skill is someone else's instructions in your agent's prompt. Review the text below — it will be saved disabled until you enable it.",
+    "files": "Files in the upload",
+    "used": "imported",
+    "skipped": "skipped",
+    "warnings": "Check before saving",
+    "confirm": "Save as disabled skill",
+    "another": "Choose another file",
+    "saved": "Imported \"{name}\" — disabled until you vet and enable it.",
+    "readError": "Could not read the file."
+  },
+  "sidebar": {
+    "title": "Skills",
+    "loadError": "Could not load skills.",
+    "noMatch": "No skills match “{q}”."
   },
   "detail": {
-    "crumbSkill": "Skill",
-    "back": "← All skills",
+    "selectTitle": "Select a skill",
+    "selectBody": "Pick a skill on the left to edit it, preview what the agent receives, or browse its versions.",
     "loadError": "Could not load this skill.",
-    "notFound": {
-      "title": "Skill not found",
-      "body": "It may have been deleted."
-    }
-  },
-  "drawer": {
-    "title": "Add a skill",
-    "subtitle": "Import from a file, a URL, or search vetted community skills",
+    "notFoundTitle": "Skill not found",
+    "notFoundBody": "It may have been deleted.",
+    "version": "v{version}",
+    "unsavedConfirm": "You have unsaved changes to this skill. Discard them?",
     "tabs": {
-      "file": "From file",
-      "url": "From URL",
-      "community": "Community"
-    },
-    "importFailed": "Import failed"
-  },
-  "file": {
-    "nameLabel": "Skill name",
-    "nameHint": "Optional — derived from the first heading if blank.",
-    "namePlaceholder": "pr-quality-rubric",
-    "bodyLabel": "Skill body (Markdown)",
-    "bodyHint": "Pasted content is wrapped as untrusted data — never executed as instructions.",
-    "bodyPlaceholder": "# Rule\nDescribe the rule…",
-    "importing": "Importing…",
-    "import": "Import skill",
-    "success": "Imported \"{name}\" (stored as untrusted data)."
-  },
-  "url": {
-    "label": "Skill URL",
-    "hint": "Fetched server-side, stored as untrusted, and left disabled until vetted.",
-    "placeholder": "https://example.com/skills/security.md",
-    "fetching": "Fetching…",
-    "import": "Import from URL",
-    "success": "Imported \"{name}\". Disabled until you vet + enable it."
-  },
-  "community": {
-    "searchPlaceholder": "Search community skills (e.g. security)…",
-    "allLanguages": "All languages",
-    "loadError": "Could not load community skills",
-    "retry": "Retry",
-    "noMatch": {
-      "title": "No matching skills",
-      "body": "Try a different search term."
-    },
-    "importing": "Importing…",
-    "import": "Import"
-  },
-  "listItem": {
-    "needsVetting": "needs vetting",
-    "vettingTitle": "Untrusted source — vet before enabling",
-    "type": {
-      "rubric": "rubric",
-      "convention": "convention",
-      "security": "security",
-      "custom": "custom"
-    },
-    "source": {
-      "manual": "Manual",
-      "extracted": "Extracted",
-      "community": "Community",
-      "imported_url": "Imported"
+      "config": "Config",
+      "preview": "Preview",
+      "versions": "Versions"
     }
+  },
+  "config": {
+    "title": "Configuration",
+    "enabled": "Enabled",
+    "body": "Skill body",
+    "unsaved": "unsaved",
+    "tokensExact": "{count} tokens",
+    "tokensApprox": "~{count} tokens",
+    "tokensHint": "Exact count of the block the agent receives. While editing it's an estimate.",
+    "note": "Change note",
+    "notePlaceholder": "What changed? (optional)",
+    "noteHint": "Saved with the new version when the body changes. Leave empty for an automatic label.",
+    "save": "Save skill",
+    "saving": "Saving…",
+    "discard": "Discard",
+    "saved": "Saved \"{name}\" (v{version}).",
+    "tabHint": "Tab indents. Press Esc, then Tab, to leave the editor."
   },
   "preview": {
-    "untrustedBadge": "untrusted source",
-    "enabled": "Enabled",
-    "disabled": "Disabled",
-    "save": "Save",
-    "edit": "Edit",
-    "untrustedNotice": "This skill came from an untrusted source. Its body is stored as data (delimiter-wrapped) and must be vetted before it is enabled for an agent.",
-    "bodyLabel": "Skill body (Markdown)",
-    "bodyHint": "Saving a changed body creates a new immutable version.",
-    "version": "v{version}"
+    "title": "Preview",
+    "subtitle": "Rendered as the reviewing agent receives it.",
+    "exactBlock": "Exact prompt block · {count} tokens",
+    "exactBlockLoading": "Exact prompt block",
+    "exactBlockHint": "The literal text added to the agent's prompt, including the name and the \"Apply when\" line.",
+    "loadError": "Could not load the prompt block."
+  },
+  "versions": {
+    "title": "Version history",
+    "count": "{count, plural, one {# version} other {# versions}}",
+    "subtitle": "Every save snapshots the body so eval runs stay reproducible against the exact text they scored.",
+    "autoInitial": "Initial version",
+    "autoEdited": "Edited body",
+    "current": "Current",
+    "diff": "Diff",
+    "restore": "Restore",
+    "sameAsCurrent": "Same body as the current version",
+    "restoreConfirm": "Restore v{version}? Its body will be saved as a new version; nothing is deleted.",
+    "restored": "Restored v{from} as v{to}.",
+    "loadError": "Could not load the version history.",
+    "diffTitle": "v{from} → current (v{to})",
+    "diffSummary": "+{added} −{removed} lines",
+    "diffSame": "No differences.",
+    "close": "Close",
+    "diffTooLarge": "These versions are too large to compare here."
   }
 }

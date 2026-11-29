@@ -1,8 +1,9 @@
 ---
 name: pr-self-review
-description: Local pre-PR self-review for DevDigest. Collects the diff since merge-base (plus uncommitted and untracked files), routes each changed bucket (UI, backend, persistence, domain, contracts, i18n, skills) to the matching skills via parallel subagents, runs typecheck/tests/arch checks, merges grounded findings and BLOCKS if any new critical remains. Use when the user runs /pr-self-review, says the work is "done", "ready", "let's open a PR", "push it", or before you run `gh pr create` or `git push` — even if they don't name the skill.
+description: Local pre-PR self-review for DevDigest. Collects the diff since merge-base (plus uncommitted and untracked files), routes each changed bucket (UI, backend, persistence, domain, contracts, i18n, skills) to the matching skills via parallel subagents, runs typecheck/tests/arch checks, merges grounded findings and BLOCKS if any new critical remains. Manual only — runs when the user types /pr-self-review, never invoked by the model.
+disable-model-invocation: true
 metadata:
-  version: "1.0.1"
+  version: "1.0.2"
   owner: DevDigest team
   type: workflow
 ---

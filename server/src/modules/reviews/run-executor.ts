@@ -1,6 +1,6 @@
 import type { Container } from '../../platform/container.js';
 import type { Provider, Review, RunTrace, UnifiedDiff } from '@devdigest/shared';
-import { reviewPullRequest, countBlockers } from '@devdigest/reviewer-core';
+import { reviewPullRequest, countBlockers, formatSkill } from '@devdigest/reviewer-core';
 import { RunLogger } from '../../platform/run-logger.js';
 import * as schema from '../../db/schema.js';
 import type { AgentRow } from '../../db/rows.js';
@@ -184,6 +184,21 @@ export class ReviewRunExecutor {
 
       const task = taskLine(pull) + rankNote;
 
+      // Skills — the agent's checked AND globally enabled skills, in the order
+      // set on its Skills tab. Prompt text only; reviewer-core omits the slot
+      // when the list is empty, so a skill-less agent's prompt is unchanged.
+      const skills = await this.agents.promptSkills(workspaceId, agent.id);
+      const skillBlocks = skills.map((sk) => formatSkill({ name: sk.name, description: sk.description, body: sk.body }));
+      // Per-slot attribution for the trace + live log. assemblePrompt joins the
+      // blocks with a blank line, so this counts exactly the `skills` slot.
+      const skillsTokens =
+        skillBlocks.length > 0 ? this.container.tokenizer.count(skillBlocks.join('\n\n')) : null;
+      runLog.info(
+        skills.length > 0
+          ? `Skills in prompt: ${skills.map((sk) => sk.name).join(', ')} (~${skillsTokens} tokens)`
+          : 'Skills in prompt: none enabled for this agent',
+      );
+
       // ---- Engine: assemble → single-pass → grounding -----------------------
       // The pure review pipeline lives in @devdigest/reviewer-core (shared with
       // the CI runner). The service owns only I/O: repo-intel context resolution
@@ -201,6 +216,7 @@ export class ReviewRunExecutor {
         ...(callersDigest ? { callers: callersDigest } : {}),
         // T3 — repo skeleton, same omit-when-empty contract.
         ...(repoMap ? { repoMap } : {}),
+        ...(skillBlocks.length > 0 ? { skills: skillBlocks } : {}),
         // PR author's description/body — untrusted; assemblePrompt wraps +
         // truncates it. Omitted when the PR has no body.
         ...(pull.body ? { prDescription: pull.body } : {}),
@@ -274,7 +290,11 @@ export class ReviewRunExecutor {
           findings: findingRows.length,
           grounding,
         },
-        prompt_assembly: outcome.assembly,
+        prompt_assembly: {
+          ...outcome.assembly,
+          skills_tokens: skillsTokens,
+          skills_used: skills.map((sk) => sk.name),
+        },
         tool_calls: outcome.chunks.map((c) => ({
           tool: 'review_file',
           args: c.label,

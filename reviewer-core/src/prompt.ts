@@ -33,6 +33,34 @@ export function wrapUntrusted(label: string, content: string): string {
   return `<untrusted source="${label}">\n${safe}\n</untrusted>`;
 }
 
+/** Start of a closing `skill` / `untrusted` tag: any case, any spacing, even if never closed. */
+const CLOSING_DELIMITER_RE = /<\s*\/\s*(?=(?:skill|untrusted)\b)/gi;
+
+/** A user-authored skill, resolved by the caller (DB in the studio). */
+export interface SkillPart {
+  name: string;
+  /** The skill's "interface" — a directive saying when/how to apply it. */
+  description?: string;
+  body: string;
+}
+
+/**
+ * Render one skill as its own delimited block for the `## Skills / rules` slot.
+ * Skills are trusted instructions (a human enabled them), so they are NOT
+ * wrapped as <untrusted> — that would tell the model to ignore them. The
+ * delimiter only keeps one skill from closing its block or forging another
+ * section (e.g. a fake `</untrusted>` diff boundary).
+ */
+export function formatSkill(skill: SkillPart): string {
+  const name = skill.name.replace(/["<>\n\r]/g, '').trim() || 'skill';
+  // Any closing skill/untrusted tag, whatever its case or inner spacing
+  // (</SKILL>, </skill >, < / untrusted>), is defused the same way.
+  const escape = (text: string) => text.replace(CLOSING_DELIMITER_RE, '<\\/');
+  const description = skill.description?.trim();
+  const head = description ? `Apply when: ${escape(description)}\n\n` : '';
+  return `<skill name="${name}">\n${head}${escape(skill.body.trim())}\n</skill>`;
+}
+
 /** Cap the PR description so a huge author body can't blow the token budget. */
 const MAX_PR_DESCRIPTION_CHARS = 4000;
 
