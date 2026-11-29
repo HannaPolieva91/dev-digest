@@ -5,7 +5,7 @@ import { MAX_CANDIDATES, MAX_RULE_CHARS } from './constants.js';
 import type { SampleFile } from './helpers.js';
 
 const Candidate = z.object({
-  rule: z.string().min(1).max(MAX_RULE_CHARS),
+  rule: z.string().trim().min(1).max(MAX_RULE_CHARS),
   evidence_path: z.string(),
   evidence_snippet: z.string(),
   confidence: z.number().min(0).max(1),

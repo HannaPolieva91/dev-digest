@@ -45,8 +45,8 @@ function renderModal() {
       </QueryClientProvider>
     </NextIntlClientProvider>,
   );
-  const [name, description, body] = screen.getAllByRole("textbox") as HTMLInputElement[];
-  return { name: name!, description: description!, body: body! };
+  const field = (name: string) => screen.getByRole("textbox", { name }) as HTMLInputElement;
+  return { name: field("Name"), description: field("Description"), body: field("Skill body") };
 }
 const create = () => screen.getByRole("button", { name: "Create skill" });
 
@@ -89,6 +89,7 @@ describe("CreateSkillFromConventionsModal", () => {
       body: "# mine",
       type: "convention",
       source: "extracted",
+      enabled: true,
       evidence_files: ["src/yes.ts"],
     });
   });

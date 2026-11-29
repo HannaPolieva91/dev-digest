@@ -259,6 +259,25 @@ d('conventions API', () => {
     await app.close();
   });
 
+  it('drops candidates holding U+0000 instead of failing the insert', async () => {
+    const id = await insertRepo('nul');
+    const files = { ...FILES, 'src/nul.ts': "const marker = 'a\0b'; // binary-ish literal" };
+    const { app } = await makeApp({
+      candidates: [
+        candidate('Bad\0rule.', OTHER_PROOF),
+        candidate('Nul in file.', { evidence_path: 'src/nul.ts', evidence_snippet: 'binary-ish literal and more' }),
+        candidate('Nul line.', { evidence_path: 'src/nul.ts', evidence_snippet: '; // binary-ish literal' }),
+        candidate('Good.'),
+      ],
+      overrides: { git: new MockGitClient({ files, head: 'abc123' }) },
+    });
+    const res = await extract(app, id);
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ found: 4, dropped: 3 });
+    expect((await list(app, id)).map((c: { rule: string }) => c.rule)).toEqual(['Good.']);
+    await app.close();
+  });
+
   it('an answer with no valid candidate is a 502 after one call and changes nothing', async () => {
     const seeded = await makeApp({ candidates: [candidate('Pending one.', OTHER_PROOF)] });
     await extract(seeded.app);

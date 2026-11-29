@@ -3,6 +3,13 @@
 /** Ranked source files taken from repo-intel. */
 export const SAMPLE_FILE_COUNT = 12;
 export const MAX_LINES_PER_FILE = 300;
+/**
+ * Size caps checked BEFORE tokenizing: the tokenizer is quadratic on long runs of
+ * text and runs synchronously, so one minified line would freeze the API. A file
+ * over either cap is not source worth sampling and is skipped whole.
+ */
+export const MAX_LINE_CHARS = 500;
+export const MAX_FILE_CHARS = 30_000;
 /** Token budget for all file blocks sent to the model. */
 export const INPUT_TOKEN_BUDGET = 40_000;
 export const MAX_CANDIDATES = 15;

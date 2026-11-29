@@ -22,6 +22,7 @@ export const s = {
   ruleRow: { display: "flex", alignItems: "flex-start", gap: 10, marginBottom: 10 } satisfies CSSProperties,
   rule: { flex: 1, fontSize: 14, fontWeight: 600, margin: 0 } satisfies CSSProperties,
   editor: { display: "flex", flexDirection: "column", gap: 8, marginBottom: 10 } satisfies CSSProperties,
+  problem: { fontSize: 13, color: "var(--crit)" } satisfies CSSProperties,
   editorActions: { display: "flex", gap: 8 } satisfies CSSProperties,
   evidence: {
     border: "1px solid var(--border)",

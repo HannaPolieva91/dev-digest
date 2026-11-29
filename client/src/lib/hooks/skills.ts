@@ -87,7 +87,11 @@ export function useCreateSkill(options?: { inlineError?: boolean }) {
   return useMutation({
     meta: { inlineError: options?.inlineError }, // the caller shows the failure itself
     mutationFn: (
-      input: SkillInput & { source?: "manual" | "imported_file" | "extracted"; evidence_files?: string[] },
+      input: SkillInput & {
+        source?: "manual" | "imported_file" | "extracted";
+        enabled?: boolean;
+        evidence_files?: string[];
+      },
     ) =>
       api.post<Skill>("/skills", input),
     onSuccess: () => {

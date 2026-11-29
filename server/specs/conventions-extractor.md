@@ -80,6 +80,7 @@ Where the design mocks show an out-of-scope element, this list wins. Inline edit
   - Packages are found from the directories of indexed files.
   - Known limitation: names are checked, not link targets, so a symlink **inside** the clone that points to a skipped file passes the name check (only the content markers can catch it). Links leaving the clone are rejected by `git.readFile`.
   - Cap: 300 lines per file, 40 000 input tokens in total (counted with the container tokenizer).
+  - Before tokenizing, a file with a line over 500 characters, or over 30 000 characters after the line cut, is skipped whole (minified or generated; the tokenizer would block the server on it).
   - Truncation order: each file is first cut to 300 lines. Files are then ordered configs first (root, then packages by name; in each: eslint, tsconfig, prettier, editorconfig), then sample files by rank, highest first. They are added in that order until the next one would exceed the budget; that file and all after it are dropped whole (drop from the tail).
 - **FR-3 One model call.** Exactly one `completeStructured` call per run, with `maxRetries: 0`, using the `conventions` feature model.
   - The output schema is `{ candidates: [...] }`, at most 15 items, each a `ConventionCandidate` without the server-owned fields (id, status, lines, commit SHA, URL).
@@ -94,7 +95,7 @@ Where the design mocks show an out-of-scope element, this list wins. Inline edit
   - the file is not on the FR-2 skip list and has no secret marker;
   - the snippet occurs in the file (whitespace-normalised match).
 
-  The server computes `start_line` / `end_line` from the first match, records `commit_sha` (clone HEAD), and stores the **file's** text for those lines as `evidence_snippet`. Failing candidates are dropped **before** the DB write. Each is logged with a reason (`schema_invalid` (FR-3), `skipped_path`, `too_short`, `snippet_not_found`; a missing file is `snippet_not_found`).
+  The server computes `start_line` / `end_line` from the first match, records `commit_sha` (clone HEAD), and stores the **file's** text for those lines as `evidence_snippet`. A candidate whose rule or evidence holds U+0000 is dropped as `schema_invalid`. Failing candidates are dropped **before** the DB write. Each is logged with a reason (`schema_invalid` (FR-3), `skipped_path`, `too_short`, `snippet_not_found`; a missing file is `snippet_not_found`).
 - **FR-5 List.** `GET /repos/:id/conventions` returns candidates with status, evidence path, line range, snippet, confidence and a GitHub link built from `commit_sha`.
 - **FR-6 Update one.** `PATCH /conventions/:id` changes `rule` text and/or status. Any status can move to any other (pending, accepted, rejected). Editing the rule keeps the status. All convention endpoints are workspace-scoped; another workspace's id returns 404.
 - **FR-7 No duplicates.** Two candidates are duplicates when they have the same `evidence_path` and their line ranges share at least one line. Nothing extra is stored.
@@ -122,7 +123,7 @@ Where the design mocks show an out-of-scope element, this list wins. Inline edit
   - Migrations and shared contracts are protected files (root `CLAUDE.md`); these two changes are the agreed ones.
 - **FR-14 Skills changes.**
   - `POST /skills` accepts `source = extracted` and `evidence_files`.
-  - `isUntrustedSource` makes an exception for `extracted`: the review modal is the trust gate, and the skill is saved **enabled**.
+  - `isUntrustedSource` makes an exception for `extracted`: the review modal is the trust gate. The skill is saved enabled only when the request says `enabled: true` (the modal does); without it, disabled.
   - Existing rules stay: duplicate name → 409; description required; body ≤ 50 000 characters.
 
 ### 6.2 Client
@@ -268,5 +269,8 @@ AC-5 and AC-11 are delivery criteria. AC-13 (several skills) and AC-14 (import) 
   - wider sample selection;
   - the model's confidence is uncalibrated;
   - enforce "commit only on green tests" with a hook (`5bed87b` was committed with a failing test);
-  - `agents-versions.it.test.ts` is flaky (1 failure in 5 full runs), unrelated to this feature. Part 2 experiment results are described per the part 2 spec.
+  - `agents-versions.it.test.ts` is flaky (1 failure in 5 full runs), unrelated to this feature;
+  - read the extraction result and error with `useMutationState`, so they survive leaving and reopening the page;
+  - add indexes on `conventions (workspace_id, repo_id)`;
+  - minor self-review items: the modal's `limit()` render helper, nested ternaries on the page, position-based queries in the modal test, order-dependent integration tests. Part 2 experiment results are described per the part 2 spec.
 - Learnings → CLAUDE.md / engineering-insights skill: what the agent misunderstood and which rule to write down.

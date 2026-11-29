@@ -1,6 +1,13 @@
 import { describe, it, expect } from "vitest";
 import type { ConventionCandidate } from "@devdigest/shared";
-import { buildSkillBody, evidenceFiles, fencedCode, invalidFields, ruleSlug } from "./helpers";
+import {
+  buildSkillBody,
+  decidedCount,
+  evidenceFiles,
+  fencedCode,
+  invalidFields,
+  ruleSlug,
+} from "./helpers";
 
 const candidate = (rule: string, extra: Partial<ConventionCandidate> = {}): ConventionCandidate => ({
   id: rule,
@@ -52,6 +59,15 @@ describe("buildSkillBody", () => {
     const body = buildSkillBody("n", "r", [candidate("Same rule."), candidate("Same rule.", { id: "2" })]);
     expect(body).toContain("## same-rule\n");
     expect(body).toContain("## same-rule-2\n");
+  });
+});
+
+describe("decidedCount", () => {
+  it("counts accepted and rejected candidates, not pending ones", () => {
+    expect(
+      decidedCount([candidate("a"), candidate("b", { status: "rejected" }), candidate("c", { status: "pending" })]),
+    ).toBe(2);
+    expect(decidedCount([])).toBe(0);
   });
 });
 

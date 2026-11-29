@@ -14,7 +14,7 @@ import { SkillsRepository } from './repository.js';
 import {
   isBodyChange,
   isSkillNameConflict,
-  isUntrustedSource,
+  initialEnabled,
   normalizeVersionNote,
   restoreNote,
   toSkillDto,
@@ -80,7 +80,7 @@ export class SkillsService {
       body: input.body,
       evidenceFiles: input.evidence_files ?? null,
       // Imported skills are someone else's instructions: saved disabled until vetted.
-      enabled: isUntrustedSource(source) ? false : (input.enabled ?? true),
+      enabled: initialEnabled(source, input.enabled),
     }));
     return toSkillDto(row);
   }

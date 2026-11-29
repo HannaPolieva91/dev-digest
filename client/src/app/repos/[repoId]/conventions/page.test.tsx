@@ -23,8 +23,11 @@ vi.mock("@/components/app-shell", () => ({
 }));
 vi.mock("@/lib/repo-context", () => ({
   useActiveRepo: () => ({ activeRepo: { id: "r1", name: "payments-api", full_name: "acme/payments-api" } }),
-  useRepoNotFound: () => false,
+  useRepoNotFound: () => repoMissing,
 }));
+
+vi.mock("@/components/repo-not-found", () => ({ RepoNotFound: () => <p>No such repo</p> }));
+let repoMissing = false;
 
 import ConventionsPage from "./page";
 
@@ -44,19 +47,22 @@ const candidate = (id: string, extra: Partial<ConventionCandidate> = {}): Conven
 
 let rows: ConventionCandidate[];
 
+const tree = (qc: ReturnType<typeof createQueryClient>) => (
+  <NextIntlClientProvider locale="en" messages={{ conventions }}>
+    <QueryClientProvider client={qc}>
+      <ToastProvider>
+        <ConventionsPage />
+      </ToastProvider>
+    </QueryClientProvider>
+  </NextIntlClientProvider>
+);
+
 function renderPage(qc = createQueryClient()) {
-  return render(
-    <NextIntlClientProvider locale="en" messages={{ conventions }}>
-      <QueryClientProvider client={qc}>
-        <ToastProvider>
-          <ConventionsPage />
-        </ToastProvider>
-      </QueryClientProvider>
-    </NextIntlClientProvider>,
-  );
+  return render(tree(qc));
 }
 
 beforeEach(() => {
+  repoMissing = false;
   rows = [candidate("a"), candidate("b")];
   api.get.mockReset().mockImplementation(async () => rows);
   api.post.mockReset();
@@ -181,6 +187,19 @@ describe("/repos/:repoId/conventions", () => {
     expect(api.patch).toHaveBeenLastCalledWith("/conventions/a", { status: "pending" });
   });
 
+  // The repos list loads after the first render, so the flag flips on a mounted page.
+  it("switches to the missing-repo state on a mounted page without breaking hooks", async () => {
+    const qc = createQueryClient();
+    const view = renderPage(qc);
+    await screen.findByText("Rule a");
+    repoMissing = true;
+    view.rerender(tree(qc));
+    expect(screen.getByText("No such repo")).toBeInTheDocument();
+    repoMissing = false;
+    view.rerender(tree(qc));
+    expect(screen.getByText("Rule a")).toBeInTheDocument();
+  });
+
   it("opens the skill modal only once something is accepted", async () => {
     rows = [candidate("a")];
     renderPage();
@@ -197,6 +216,22 @@ describe("/repos/:repoId/conventions", () => {
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
     expect(await screen.findByText("Accepted")).toBeInTheDocument();
+  });
+
+  it("says why the rule cannot be saved", async () => {
+    rows = [candidate("a")];
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Edit rule" }));
+    const box = screen.getByRole("textbox", { name: "Rule text" });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    fireEvent.change(box, { target: { value: "  " } });
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter the rule text.");
+    fireEvent.change(box, { target: { value: "x".repeat(501) } });
+    expect(screen.getByRole("alert")).toHaveTextContent("longer than 500 characters");
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    fireEvent.change(box, { target: { value: "Fine." } });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("edits the rule inline; blank cannot be saved and Cancel restores", async () => {

@@ -38,7 +38,9 @@
     "ruleLabel": "Rule text",
     "save": "Save",
     "cancel": "Cancel",
-    "evidenceLines": "{path}:L{start}–L{end}"
+    "evidenceLines": "{path}:L{start}–L{end}",
+    "ruleEmpty": "Enter the rule text.",
+    "ruleTooLong": "The rule is longer than {max} characters."
   },
   "modal": {
     "title": "Create skill from conventions",

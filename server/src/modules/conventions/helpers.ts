@@ -1,7 +1,13 @@
 import { posix } from 'node:path';
 import type { ConventionCandidate } from '@devdigest/shared';
 import type { ConventionRow } from './repository.js';
-import { CONFIG_FILES, MAX_LINES_PER_FILE, MIN_SNIPPET_CHARS } from './constants.js';
+import {
+  CONFIG_FILES,
+  MAX_FILE_CHARS,
+  MAX_LINE_CHARS,
+  MAX_LINES_PER_FILE,
+  MIN_SNIPPET_CHARS,
+} from './constants.js';
 
 /** Pure rules of the conventions module: what may be sent, and what counts as evidence. */
 
@@ -42,10 +48,15 @@ export function truncateLines(content: string, maxLines: number = MAX_LINES_PER_
   return content.split(/\r?\n/).slice(0, maxLines).join('\n');
 }
 
+/** Minified or generated text: too expensive to tokenize (see the constants). */
+export function isOversized(content: string): boolean {
+  return content.length > MAX_FILE_CHARS || content.split('\n').some((line) => line.length > MAX_LINE_CHARS);
+}
+
 /**
  * Add files in the given order (configs first, then by rank) until the next one
  * would exceed the budget; that file and everything after it are dropped whole.
- * Skipped and empty files take no budget. `cost` is the token size of one file
+ * Skipped, empty and oversized files take no budget. `cost` is the token size of one file
  * as it appears in the prompt.
  */
 export function selectSample(
@@ -58,6 +69,8 @@ export function selectSample(
   for (const file of files) {
     if (isSkippedPath(file.path) || !file.content.trim() || hasSecretMarkers(file.content)) continue;
     const cut = { path: file.path, content: truncateLines(file.content) };
+    // Judged on what would be sent, and before `cost` ever sees it.
+    if (isOversized(cut.content)) continue;
     const tokens = cost(cut);
     if (used + tokens > budget) break;
     used += tokens;

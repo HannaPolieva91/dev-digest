@@ -29,6 +29,11 @@ export function isNoneGrounded(result: ConventionExtractionResult): boolean {
   return result.candidates.length === 0 && result.found === result.dropped;
 }
 
+/** Accepted or rejected: the candidates a re-scan keeps. */
+export function decidedCount(candidates: ConventionCandidate[]): number {
+  return candidates.filter((c) => c.status !== "pending").length;
+}
+
 export function acceptedOnly(candidates: ConventionCandidate[]): ConventionCandidate[] {
   return candidates.filter((c) => c.status === "accepted");
 }

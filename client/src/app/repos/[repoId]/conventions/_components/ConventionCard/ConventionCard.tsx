@@ -18,7 +18,15 @@ export function ConventionCard({ repoId, candidate }: { repoId: string; candidat
   const location = start && end ? t("evidenceLines", { path, start, end }) : path;
   const percent = Math.round(candidate.confidence * 100);
   const trimmed = draft?.trim() ?? "";
-  const canSave = trimmed.length > 0 && trimmed.length <= MAX_RULE_CHARS && !update.isPending;
+  const problem =
+    draft === null
+      ? null
+      : !trimmed
+        ? t("ruleEmpty")
+        : trimmed.length > MAX_RULE_CHARS
+          ? t("ruleTooLong", { max: MAX_RULE_CHARS })
+          : null;
+  const canSave = !problem && !update.isPending;
 
   /** Pressing the current decision again takes it back. */
   const decide = (next: ConventionStatus) =>
@@ -50,6 +58,11 @@ export function ConventionCard({ repoId, candidate }: { repoId: string; candidat
               <span style={s.srOnly}>{t("ruleLabel")}</span>
               <Textarea value={draft} onChange={setDraft} rows={3} />
             </label>
+            {problem && (
+              <div role="alert" style={s.problem}>
+                {problem}
+              </div>
+            )}
             <div style={s.editorActions}>
               <Button kind="primary" size="sm" onClick={save} disabled={!canSave}>
                 {t("save")}

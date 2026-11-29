@@ -11,11 +11,13 @@ import {
   findEvidence,
   githubBlobUrl,
   hasSecretMarkers,
+  isOversized,
   isSkippedPath,
   normalizeRepoPath,
   selectSample,
   truncateLines,
 } from '../src/modules/conventions/helpers.js';
+import { TiktokenTokenizer } from '../src/adapters/tokenizer/index.js';
 import { toJsonSchema } from '../src/platform/structured.js';
 import {
   buildExtractionMessages,
@@ -181,6 +183,40 @@ describe('selectSample', () => {
   });
 });
 
+describe('size caps before tokenizing', () => {
+  const longLine = 'a'.repeat(501);
+  const bigFile = `${'const x = 1;\n'.repeat(10)}${`${'b'.repeat(400)}\n`.repeat(80)}`;
+
+  it('flags a long line or a large file, not ordinary source', () => {
+    expect(isOversized(longLine)).toBe(true);
+    expect(isOversized(bigFile)).toBe(true);
+    expect(isOversized('a'.repeat(500))).toBe(false);
+    expect(isOversized(FILE)).toBe(false);
+  });
+
+  it('skips such files without ever costing them, and keeps the files after them', () => {
+    const costed: string[] = [];
+    const sample = selectSample(
+      [
+        { path: 'min.js', content: longLine },
+        { path: 'big.ts', content: bigFile },
+        { path: 'ok.ts', content: FILE },
+      ],
+      (f) => costed.push(f.path),
+      1_000,
+    );
+    expect(sample.map((f) => f.path)).toEqual(['ok.ts']);
+    expect(costed).toEqual(['ok.ts']);
+  });
+
+  it('stays fast on a one-line file that would take minutes to tokenize', () => {
+    const tokenizer = new TiktokenTokenizer();
+    const started = Date.now();
+    selectSample([{ path: 'min.js', content: 'a'.repeat(200_000) }], (f) => tokenizer.count(f.content), 40_000);
+    expect(Date.now() - started).toBeLessThan(1_000);
+  });
+});
+
 describe('githubBlobUrl', () => {
   it('pins the sha, encodes the path and anchors the lines', () => {
     expect(githubBlobUrl('acme/api', 'abc', 'src/[id]/a b.ts', 3, 7)).toBe(
@@ -216,6 +252,12 @@ describe('extraction output schema', () => {
     });
     expect(answer.candidates.map(isInvalidCandidate)).toEqual([false, true, true, true, true]);
     expect(answer.candidates[1]).toEqual({ schemaInvalid: { fields: ['confidence'], path: 'a.ts' } });
+  });
+
+  it('trims the rule and rejects a blank one', () => {
+    const answer = ConventionExtraction.parse({ candidates: [{ ...c, rule: '  Await.  ' }, { ...c, rule: '   ' }] });
+    expect(answer.candidates[0]).toMatchObject({ rule: 'Await.' });
+    expect(answer.candidates[1]).toEqual({ schemaInvalid: { fields: ['rule'], path: 'a.ts' } });
   });
 
   it('fails only when nothing parses or the answer has another shape', () => {

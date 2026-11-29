@@ -19,9 +19,20 @@ export function toSkillDto(row: SkillRow): Skill {
 }
 
 /**
+ * Whether a new skill starts enabled. Untrusted sources never do. `extracted`
+ * text comes from a repo, so it needs an explicit `enabled: true` — the create
+ * modal sends it after the user has read the body. Hand-written defaults to on.
+ */
+export function initialEnabled(source: SkillSource, requested: boolean | undefined): boolean {
+  if (isUntrustedSource(source)) return false;
+  return source === 'extracted' ? requested === true : (requested ?? true);
+}
+
+/**
  * Imported and community skills are someone else's instructions — they start
  * disabled until a human vets and enables them. `extracted` is the exception:
- * the user reads and edits the body in the create modal, which is that vetting.
+ * the user reads and edits the body in the create modal, which is that vetting
+ * (see `initialEnabled`).
  */
 export function isUntrustedSource(source: SkillSource): boolean {
   return source !== 'manual' && source !== 'extracted';

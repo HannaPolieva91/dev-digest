@@ -13,7 +13,7 @@ import { useActiveRepo, useRepoNotFound } from "@/lib/repo-context";
 import { ConventionCard } from "./_components/ConventionCard";
 import { CreateSkillFromConventionsModal } from "./_components/CreateSkillFromConventionsModal";
 import { SKELETON_CARDS } from "./constants";
-import { acceptedOnly, extractionErrorMessage, isNoneGrounded } from "./helpers";
+import { acceptedOnly, decidedCount, extractionErrorMessage, isNoneGrounded } from "./helpers";
 import { s } from "./styles";
 
 export default function ConventionsPage() {
@@ -26,6 +26,8 @@ export default function ConventionsPage() {
   const { data: candidates, isLoading, isError, refetch } = useConventions(repoId);
   const extract = useExtractConventions(repoId);
   const crumb = [{ label: t("crumbLab") }, { label: t("crumbConventions") }];
+  // Decisions made before the run: they are what the run keeps.
+  const [kept, setKept] = React.useState(0);
 
   if (repoNotFound) {
     return (
@@ -36,10 +38,8 @@ export default function ConventionsPage() {
   }
 
   const hasCandidates = (candidates?.length ?? 0) > 0;
-  // Decisions made before the run: they are what the run keeps.
-  const [kept, setKept] = React.useState(0);
   const run = () => {
-    setKept((candidates ?? []).filter((c) => c.status !== "pending").length);
+    setKept(decidedCount(candidates ?? []));
     extract.mutate();
   };
   const acceptedCount = acceptedOnly(candidates ?? []).length;

@@ -85,6 +85,7 @@ d('skills module', () => {
       type: 'convention',
       source: 'extracted',
       evidence_files: ['src/a.ts', 'src/b.ts'],
+      enabled: true,
     });
     const created = await app.inject({ method: 'POST', url: '/skills', payload });
     expect(created.statusCode).toBe(201);
@@ -94,6 +95,12 @@ d('skills module', () => {
       enabled: true,
       evidence_files: ['src/a.ts', 'src/b.ts'],
     });
+    const unconfirmed = await app.inject({
+      method: 'POST',
+      url: '/skills',
+      payload: skill('extracted-unconfirmed', { source: 'extracted' }),
+    });
+    expect(unconfirmed.json()).toMatchObject({ source: 'extracted', enabled: false });
     const dup = await app.inject({ method: 'POST', url: '/skills', payload });
     expect(dup.statusCode).toBe(409);
     for (const bad of [{ description: ' ' }, { body: 'x'.repeat(50_001) }]) {

@@ -142,6 +142,15 @@ export class ConventionsService {
         continue;
       }
       const { evidence } = check;
+      // Postgres `text` rejects U+0000: one such value would fail the whole insert.
+      const nul = [
+        ...(candidate.rule.includes('\0') ? ['rule'] : []),
+        ...(evidence.snippet.includes('\0') ? ['evidence_snippet'] : []),
+      ];
+      if (nul.length > 0) {
+        log.info({ repoId, reason: 'schema_invalid', fields: nul, path }, 'conventions: candidate dropped');
+        continue;
+      }
       // Same proof twice in one answer: the model lists the strongest first, so that one stays.
       const span = { path, startLine: evidence.startLine, endLine: evidence.endLine };
       if (taken.some((other) => overlaps(other, span))) {
@@ -151,7 +160,7 @@ export class ConventionsService {
       }
       taken.push(span);
       grounded.push({
-        rule: candidate.rule.trim(),
+        rule: candidate.rule,
         evidencePath: path,
         evidenceSnippet: evidence.snippet,
         confidence: candidate.confidence,

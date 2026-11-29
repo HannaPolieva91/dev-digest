@@ -60,6 +60,7 @@ export function CreateSkillFromConventionsModal({
         ...draft,
         type: "convention",
         source: "extracted",
+        enabled: true, // the user has the body in front of them: this is the review step
         evidence_files: evidenceFiles(candidates),
       },
       {
@@ -106,16 +107,26 @@ export function CreateSkillFromConventionsModal({
             {error}
           </div>
         )}
+        {/* The kit's FormField label is not tied to its input, so each one gets a hidden name. */}
         <FormField label={t("nameLabel")} required>
-          <TextInput value={draft.name} onChange={setName} mono />
+          <label>
+            <span style={s.srOnly}>{t("nameLabel")}</span>
+            <TextInput value={draft.name} onChange={setName} mono />
+          </label>
           {limit("name")}
         </FormField>
         <FormField label={t("descriptionLabel")} required>
-          <Textarea value={draft.description} onChange={set("description")} rows={2} />
+          <label>
+            <span style={s.srOnly}>{t("descriptionLabel")}</span>
+            <Textarea value={draft.description} onChange={set("description")} rows={2} />
+          </label>
           {limit("description")}
         </FormField>
         <FormField label={t("bodyLabel")} required>
-          <Textarea value={draft.body} onChange={setBody} rows={16} mono />
+          <label>
+            <span style={s.srOnly}>{t("bodyLabel")}</span>
+            <Textarea value={draft.body} onChange={setBody} rows={16} mono />
+          </label>
           {limit("body")}
         </FormField>
       </div>

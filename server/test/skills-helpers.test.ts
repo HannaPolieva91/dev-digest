@@ -1,6 +1,6 @@
 /** `modules/skills/helpers.ts` — version notes and list summaries (pure). */
 import { describe, it, expect } from 'vitest';
-import { buildSkillUpdateSet, isUntrustedSource, normalizeVersionNote, restoreNote, toStatsSummaries } from '../src/modules/skills/helpers.js';
+import { buildSkillUpdateSet, initialEnabled, isUntrustedSource, normalizeVersionNote, restoreNote, toStatsSummaries } from '../src/modules/skills/helpers.js';
 
 describe('normalizeVersionNote', () => {
   it('treats blank as no note and trims / caps the rest', () => {
@@ -38,5 +38,19 @@ describe('isUntrustedSource', () => {
   it('trusts hand-written and reviewed extracted skills, not imported ones', () => {
     expect((['manual', 'extracted'] as const).map(isUntrustedSource)).toEqual([false, false]);
     expect((['imported_url', 'imported_file', 'community'] as const).map(isUntrustedSource)).toEqual([true, true, true]);
+  });
+});
+
+describe('initialEnabled', () => {
+  it.each([
+    ['manual', undefined, true],
+    ['manual', false, false],
+    ['extracted', undefined, false],
+    ['extracted', false, false],
+    ['extracted', true, true],
+    ['imported_file', true, false],
+    ['community', true, false],
+  ] as const)('%s with enabled=%s → %s', (source, requested, expected) => {
+    expect(initialEnabled(source, requested)).toBe(expected);
   });
 });

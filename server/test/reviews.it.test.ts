@@ -230,6 +230,7 @@ d('A2 reviews + agents (Testcontainers pg)', () => {
           description: 'House conventions.',
           type: 'convention',
           source: 'extracted',
+          enabled: true,
           body: '# repo-conventions\n\nAwait every query.',
         },
       })
