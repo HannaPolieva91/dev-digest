@@ -23,6 +23,7 @@ import { AnthropicProvider } from '../adapters/llm/anthropic.js';
 import { OpenAIEmbedder } from '../adapters/embedder/openai.js';
 import { OpenRouterProvider } from '@devdigest/reviewer-core';
 import { estimateCost } from '../adapters/llm/pricing.js';
+import { trackHttpAttempts, type HttpAttempts } from '../adapters/llm/http-attempts.js';
 import { PriceBook } from './price-book.js';
 import { ConfigError } from './errors.js';
 import { resolveFeatureModel } from '../modules/settings/feature-models.js';
@@ -100,6 +101,11 @@ export class Container {
   /** Provider + model a system feature uses: the workspace's Settings choice, else the default. */
   featureModel(workspaceId: string, id: FeatureModelId): Promise<FeatureModelChoice> {
     return resolveFeatureModel(this, workspaceId, id);
+  }
+
+  /** Run `work` and count the HTTP requests it sends (SDK retries included). */
+  trackHttpAttempts<T>(counter: HttpAttempts, work: () => Promise<T>): Promise<T> {
+    return trackHttpAttempts(counter, work);
   }
 
   get agentsRepo(): AgentsRepository {

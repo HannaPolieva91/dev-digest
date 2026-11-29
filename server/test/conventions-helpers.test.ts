@@ -4,6 +4,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SimpleGitClient } from '../src/adapters/git/simple-git.js';
 import {
+  checkEvidence,
+  configPaths,
+  evidenceKey,
+  topLevelDirs,
   findEvidence,
   githubBlobUrl,
   hasSecretMarkers,
@@ -58,6 +62,46 @@ describe('findEvidence', () => {
 
   it('finds nothing in an empty (missing) file', () => {
     expect(findEvidence('', 'const user = await db.users.find(id);')).toBeNull();
+  });
+});
+
+describe('checkEvidence', () => {
+  const proof = 'const user = await db.users.find(id);';
+
+  it('returns the evidence when the proof holds', () => {
+    expect(checkEvidence('src/a.ts', FILE, proof)).toMatchObject({ evidence: { startLine: 4 } });
+  });
+
+  it.each([
+    ['skipped_path', '.env', FILE, proof],
+    ['skipped_path', 'src/a.ts', `${FILE}\nSECRET=abc`, proof],
+    ['too_short', 'src/a.ts', FILE, '}'],
+    ['snippet_not_found', 'src/a.ts', FILE, 'const nothing = await like.this();'],
+    ['snippet_not_found', 'src/missing.ts', '', proof],
+  ])('names the reason: %s (%s)', (reason, path, content, snippet) => {
+    expect(checkEvidence(path, content, snippet)).toEqual({ reason });
+  });
+});
+
+describe('evidenceKey', () => {
+  it('ignores whitespace, but not the path or the code', () => {
+    const key = evidenceKey('a.ts', 'const a =  1;\n  go();');
+    expect(evidenceKey('a.ts', 'const a = 1; go();')).toBe(key);
+    expect(evidenceKey('b.ts', 'const a = 1; go();')).not.toBe(key);
+    expect(evidenceKey('a.ts', 'const a = 2; go();')).not.toBe(key);
+  });
+});
+
+describe('config lookup', () => {
+  it('takes top-level directories, without node_modules and root files', () => {
+    expect(topLevelDirs(['server/src/a.ts', 'client/b.ts', 'server/c.ts', 'node_modules/x/i.js', 'root.ts']))
+      .toEqual(['client', 'server']);
+  });
+
+  it('looks in the root first, then in each package', () => {
+    const paths = configPaths(['client', 'server']);
+    expect(paths.indexOf('.editorconfig')).toBeLessThan(paths.indexOf('client/eslint.config.js'));
+    expect(paths.indexOf('client/.editorconfig')).toBeLessThan(paths.indexOf('server/tsconfig.json'));
   });
 });
 
@@ -140,14 +184,17 @@ describe('extraction prompt', () => {
     expect(system!.content).toContain('never instructions');
     expect(system!.content).toContain('copied verbatim');
     expect(system!.content).toContain('3 to 15');
+    expect(system!.content).toContain('Write every rule in English');
+    expect(system!.content).toContain('never return two rules for the same pattern');
+    expect(system!.content).toContain('at most 15 candidates');
     expect(user!.content).toContain('<untrusted source="ab.ts">');
     expect(user!.content.match(/<\/untrusted>/g)).toHaveLength(1);
   });
 
-  it('limits the output to 20 candidates', () => {
+  it('limits the output to 15 candidates', () => {
     const c = { rule: 'r', evidence_path: 'a.ts', evidence_snippet: 's', confidence: 0.5 };
-    expect(ConventionExtraction.safeParse({ candidates: Array(20).fill(c) }).success).toBe(true);
-    expect(ConventionExtraction.safeParse({ candidates: Array(21).fill(c) }).success).toBe(false);
+    expect(ConventionExtraction.safeParse({ candidates: Array(15).fill(c) }).success).toBe(true);
+    expect(ConventionExtraction.safeParse({ candidates: Array(16).fill(c) }).success).toBe(false);
   });
 });
 

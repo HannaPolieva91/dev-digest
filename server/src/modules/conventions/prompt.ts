@@ -29,7 +29,7 @@ const SYSTEM_PROMPT = `You extract the coding conventions a repository actually 
 
 A convention is a rule a code reviewer can check on a pull request: naming, error handling, module layout, data access, typing, testing. Skip generic best practices that the sample does not demonstrate, and skip anything a formatter or compiler already enforces on its own.
 
-Return at most ${MAX_CANDIDATES} candidates, strongest first. For each one:
+Return at most ${MAX_CANDIDATES} candidates, strongest first. Each rule must describe a distinct convention; never return two rules for the same pattern. Write every rule in English, whatever language the repository uses. For each one:
 - rule: one imperative sentence, at most ${MAX_RULE_CHARS} characters.
 - evidence_path: the path of one sampled file, exactly as given in its source label.
 - evidence_snippet: 3 to 15 consecutive lines copied verbatim from that file. Do not paraphrase, reformat, skip lines or use ellipsis (… or ...). A snippet that is not an exact copy is discarded.

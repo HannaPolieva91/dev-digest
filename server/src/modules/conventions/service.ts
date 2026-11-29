@@ -8,19 +8,21 @@ import type {
 } from '@devdigest/shared';
 import { AppError, ConfigError, NotFoundError } from '../../platform/errors.js';
 import {
-  CONFIG_FILES,
   EXTRACTION_SCHEMA_NAME,
   EXTRACTION_TIMEOUT_MS,
   INPUT_TOKEN_BUDGET,
+  PACKAGE_DISCOVERY_PATHS,
   SAMPLE_FILE_COUNT,
 } from './constants.js';
 import {
-  findEvidence,
-  hasSecretMarkers,
+  checkEvidence,
+  configPaths,
+  evidenceKey,
   isSkippedPath,
   normalizeRepoPath,
   selectSample,
   toConventionDto,
+  topLevelDirs,
   type SampleFile,
 } from './helpers.js';
 import { buildExtractionMessages, ConventionExtraction, fileBlock } from './prompt.js';
@@ -77,7 +79,8 @@ export class ConventionsService {
       throw new AppError('repo_intel_off', 'Repo intelligence is off (REPO_INTEL_ENABLED=false).', 409);
     }
     if (!repo.clonePath) throw this.notCloned();
-    const ranked = await this.container.repoIntel.getConventionSamples(repoId, SAMPLE_FILE_COUNT);
+    const indexed = await this.container.repoIntel.getConventionSamples(repoId, PACKAGE_DISCOVERY_PATHS);
+    const ranked = indexed.slice(0, SAMPLE_FILE_COUNT);
     if (ranked.length === 0) throw this.notIndexed();
 
     const { provider, model } = await this.container.featureModel(workspaceId, 'conventions');
@@ -89,7 +92,10 @@ export class ConventionsService {
     });
     const read = this.cachedReader(ref);
 
-    const wanted = [...new Set<string>([...CONFIG_FILES, ...ranked])].filter((p) => !isSkippedPath(p));
+    const dirs = topLevelDirs(indexed);
+    const manifests = await Promise.all(dirs.map((dir) => read(`${dir}/package.json`)));
+    const packages = dirs.filter((_, i) => manifests[i]);
+    const wanted = [...new Set([...configPaths(packages), ...ranked])].filter((p) => !isSkippedPath(p));
     const files: SampleFile[] = await Promise.all(
       wanted.map(async (path) => ({ path, content: await read(path) })),
     );
@@ -103,13 +109,26 @@ export class ConventionsService {
     const answer = await this.askModel(llm, model, sample, log);
 
     const grounded: NewConvention[] = [];
+    const seen = new Set<string>();
+    let duplicates = 0;
     for (const candidate of answer.candidates) {
       const path = normalizeRepoPath(candidate.evidence_path);
-      if (isSkippedPath(path)) continue;
-      const content = await read(path);
-      if (hasSecretMarkers(content)) continue;
-      const evidence = findEvidence(content, candidate.evidence_snippet);
-      if (!evidence) continue;
+      // A skipped file is not even read.
+      const content = isSkippedPath(path) ? '' : await read(path);
+      const check = checkEvidence(path, content, candidate.evidence_snippet);
+      if ('reason' in check) {
+        log.info({ repoId, reason: check.reason, path, rule: candidate.rule }, 'conventions: candidate dropped');
+        continue;
+      }
+      const { evidence } = check;
+      // Same proof twice: the model lists the strongest first, so that one stays.
+      const key = evidenceKey(path, evidence.snippet);
+      if (seen.has(key)) {
+        duplicates++;
+        log.info({ repoId, reason: 'duplicate', path, rule: candidate.rule }, 'conventions: candidate dropped');
+        continue;
+      }
+      seen.add(key);
       grounded.push({
         rule: candidate.rule.trim(),
         evidencePath: path,
@@ -122,8 +141,9 @@ export class ConventionsService {
     }
 
     const found = answer.candidates.length;
-    const dropped = found - grounded.length;
-    log.info({ repoId, found, dropped }, 'conventions: evidence check done');
+    // `dropped` is about proof only; a duplicate had it.
+    const dropped = found - grounded.length - duplicates;
+    log.info({ repoId, found, dropped, duplicates, saved: grounded.length }, 'conventions: evidence check done');
 
     // Nothing proven → keep what the user already has.
     if (grounded.length === 0) return { candidates: [], found, dropped };
@@ -138,19 +158,29 @@ export class ConventionsService {
     sample: SampleFile[],
     log: ExtractionLog,
   ): Promise<ConventionExtraction> {
+    const http = { attempts: 0 };
+    const startedAt = Date.now();
+    const transport = () => ({
+      durationMs: Date.now() - startedAt,
+      httpAttempts: http.attempts,
+      sdkRetried: http.attempts > 1,
+    });
     try {
-      const res = await llm.completeStructured({
-        model,
-        schema: ConventionExtraction,
-        schemaName: EXTRACTION_SCHEMA_NAME,
-        messages: buildExtractionMessages(sample),
-        maxRetries: 0,
-        timeoutMs: EXTRACTION_TIMEOUT_MS,
-      });
+      const res = await this.container.trackHttpAttempts(http, () =>
+        llm.completeStructured({
+          model,
+          schema: ConventionExtraction,
+          schemaName: EXTRACTION_SCHEMA_NAME,
+          messages: buildExtractionMessages(sample),
+          maxRetries: 0,
+          timeoutMs: EXTRACTION_TIMEOUT_MS,
+        }),
+      );
       log.info(
         {
+          ...transport(),
           model: res.model,
-          files: sample.length,
+          files: sample.map((f) => f.path),
           tokensIn: res.tokensIn,
           tokensOut: res.tokensOut,
           costUsd: res.costUsd,
@@ -159,7 +189,7 @@ export class ConventionsService {
       );
       return res.data;
     } catch (err) {
-      log.error({ err, model }, 'conventions: model call failed');
+      log.error({ ...transport(), err, model }, 'conventions: model call failed');
       throw new AppError('extraction_failed', 'The extraction run failed; nothing was changed.', 502);
     }
   }

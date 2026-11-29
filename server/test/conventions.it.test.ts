@@ -23,7 +23,13 @@ const USERS = [
   '}',
 ].join('\n');
 
-const FILES = { 'tsconfig.json': '{ "compilerOptions": { "strict": true } }', 'src/users.ts': USERS };
+const FILES = {
+  'tsconfig.json': '{ "compilerOptions": { "strict": true } }',
+  'server/package.json': '{ "name": "server" }',
+  'server/tsconfig.json': '{ "compilerOptions": {} }',
+  'docs/tsconfig.json': '{ "not": "a package" }',
+  'src/users.ts': USERS,
+};
 
 const candidate = (rule: string, extra: Record<string, unknown> = {}) => ({
   rule,
@@ -59,7 +65,7 @@ d('conventions service: extract', () => {
     const repoIntel = {
       getConventionSamples: async (_repoId: string, n: number) => {
         sampled.push(n);
-        return ['src/users.ts'];
+        return ['src/users.ts', ...Array.from({ length: 11 }, (_, i) => `src/m${i}.ts`), 'server/x.ts', 'docs/y.ts'];
       },
     } as unknown as RepoIntel;
     const config = loadConfig({ ...process.env, NODE_ENV: 'test', REPO_INTEL_ENABLED: 'true' } as NodeJS.ProcessEnv);
@@ -80,13 +86,24 @@ d('conventions service: extract', () => {
       candidate('Invented.', { evidence_snippet: 'const nothing = await like.this.anywhere();' }),
       candidate('Missing file.', { evidence_path: 'src/nope.ts' }),
       candidate('Escapes.', { evidence_path: '../../etc/passwd' }),
+      candidate('Same proof again.', { evidence_snippet: 'const user = await db.users.find(id); return user;' }),
     ]);
-    const result = await service.extract(workspaceId, repoId);
+    const logged: { reason?: string; files?: string[] }[] = [];
+    const log = { info: (o: object) => void logged.push(o), error: () => {} };
+    const result = await service.extract(workspaceId, repoId, log);
 
-    expect(sampled).toEqual([12]);
+    expect(sampled).toEqual([5000]);
+    // Root and package configs go first; `docs/` has no package.json; rank 13+ is not sent.
+    expect(logged.find((l) => l.files)!.files).toEqual(['tsconfig.json', 'server/tsconfig.json', 'src/users.ts']);
+    expect(logged.flatMap((l) => l.reason ?? [])).toEqual([
+      'snippet_not_found',
+      'snippet_not_found',
+      'snippet_not_found',
+      'duplicate',
+    ]);
     expect(llm.calls).toHaveLength(1);
     expect(llm.calls[0]!.req).toMatchObject({ maxRetries: 0, schemaName: 'ConventionExtraction' });
-    expect(result).toMatchObject({ found: 4, dropped: 3 });
+    expect(result).toMatchObject({ found: 5, dropped: 3 });
     expect(result.candidates).toEqual([
       expect.objectContaining({
         rule: 'Await queries.',

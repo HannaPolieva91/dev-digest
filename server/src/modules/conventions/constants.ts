@@ -5,7 +5,7 @@ export const SAMPLE_FILE_COUNT = 12;
 export const MAX_LINES_PER_FILE = 300;
 /** Token budget for all file blocks sent to the model. */
 export const INPUT_TOKEN_BUDGET = 40_000;
-export const MAX_CANDIDATES = 20;
+export const MAX_CANDIDATES = 15;
 /** A shorter snippet (non-whitespace characters) proves nothing: `}` is everywhere. */
 export const MIN_SNIPPET_CHARS = 20;
 export const MAX_RULE_CHARS = 500;
@@ -13,9 +13,12 @@ export const MAX_RULE_CHARS = 500;
 /** Name the LLM mock keys its fixture on. */
 export const EXTRACTION_SCHEMA_NAME = 'ConventionExtraction';
 
+/** How many indexed paths are read to discover the repo's top-level packages. */
+export const PACKAGE_DISCOVERY_PATHS = 5_000;
+
 /**
- * Repo-root config files, in the order they enter the token budget (before any
- * ranked file). Missing ones are skipped.
+ * Config files looked up in the repo root and in every top-level package. They
+ * enter the token budget in this order, before any ranked file.
  */
 export const CONFIG_FILES = [
   // eslint

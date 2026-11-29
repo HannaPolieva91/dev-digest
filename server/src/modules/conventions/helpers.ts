@@ -1,7 +1,8 @@
+import { createHash } from 'node:crypto';
 import { posix } from 'node:path';
 import type { ConventionCandidate } from '@devdigest/shared';
 import type { ConventionRow } from './repository.js';
-import { MAX_LINES_PER_FILE, MIN_SNIPPET_CHARS } from './constants.js';
+import { CONFIG_FILES, MAX_LINES_PER_FILE, MIN_SNIPPET_CHARS } from './constants.js';
 
 /** Pure rules of the conventions module: what may be sent, and what counts as evidence. */
 
@@ -97,9 +98,13 @@ export interface Evidence {
   snippet: string;
 }
 
+function isTooShort(snippet: string): boolean {
+  return snippet.replace(/\s/g, '').length < MIN_SNIPPET_CHARS;
+}
+
 /** First whitespace-insensitive occurrence of `snippet` in `content`, or null. */
 export function findEvidence(content: string, snippet: string): Evidence | null {
-  if (snippet.replace(/\s/g, '').length < MIN_SNIPPET_CHARS) return null;
+  if (isTooShort(snippet)) return null;
   const haystack = collapseWhitespace(content);
   const needle = collapseWhitespace(snippet).text;
   const at = haystack.text.indexOf(needle);
@@ -108,6 +113,38 @@ export function findEvidence(content: string, snippet: string): Evidence | null 
   const endLine = haystack.lines[at + needle.length - 1]!;
   const text = content.split(/\r?\n/).slice(startLine - 1, endLine).join('\n');
   return { startLine, endLine, snippet: text };
+}
+
+export type DropReason = 'skipped_path' | 'too_short' | 'snippet_not_found';
+
+export type EvidenceCheck = { evidence: Evidence } | { reason: DropReason };
+
+/**
+ * Is `snippet` proof taken from `path`? `content` is the whole file, '' when it
+ * is missing or unreadable (that is `snippet_not_found`).
+ */
+export function checkEvidence(path: string, content: string, snippet: string): EvidenceCheck {
+  if (isSkippedPath(path) || hasSecretMarkers(content)) return { reason: 'skipped_path' };
+  if (isTooShort(snippet)) return { reason: 'too_short' };
+  const evidence = findEvidence(content, snippet);
+  return evidence ? { evidence } : { reason: 'snippet_not_found' };
+}
+
+/** Two candidates with this key point at the same proof: `evidence_path` + snippet hash. */
+export function evidenceKey(path: string, snippet: string): string {
+  const hash = createHash('sha1').update(collapseWhitespace(snippet).text).digest('hex');
+  return `${path}\n${hash}`;
+}
+
+/** Top-level directories that hold indexed files — where a package may live. */
+export function topLevelDirs(paths: string[]): string[] {
+  const dirs = paths.filter((p) => p.includes('/')).map((p) => p.slice(0, p.indexOf('/')));
+  return [...new Set(dirs)].filter((d) => d !== 'node_modules').sort();
+}
+
+/** Config candidates: the root first, then each package, every one in CONFIG_FILES order. */
+export function configPaths(packageDirs: string[]): string[] {
+  return ['', ...packageDirs.map((d) => `${d}/`)].flatMap((dir) => CONFIG_FILES.map((f) => `${dir}${f}`));
 }
 
 /** https://github.com/{owner}/{repo}/blob/{sha}/{file}#L{start}-L{end} */
