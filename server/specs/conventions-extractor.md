@@ -272,5 +272,6 @@ AC-5 and AC-11 are delivery criteria. AC-13 (several skills) and AC-14 (import) 
   - `agents-versions.it.test.ts` is flaky (1 failure in 5 full runs), unrelated to this feature;
   - read the extraction result and error with `useMutationState`, so they survive leaving and reopening the page;
   - add indexes on `conventions (workspace_id, repo_id)`;
-  - minor self-review items: the modal's `limit()` render helper, nested ternaries on the page, position-based queries in the modal test, order-dependent integration tests. Part 2 experiment results are described per the part 2 spec.
+  - minor self-review items: the modal's `limit()` render helper, nested ternaries on the page, order-dependent integration tests.
+- Part 2 experiment results are described per the part 2 spec.
 - Learnings → CLAUDE.md / engineering-insights skill: what the agent misunderstood and which rule to write down.
