@@ -195,12 +195,12 @@ Where the design mocks show an out-of-scope element, this list wins. Inline edit
 
 ### P3 — nice to have
 - [ ] AC-13 Several skills from accepted conventions.
-- [ ] AC-14 ≥1 API Contract Reviewer skill added via import.
+- [ ] AC-14 ≥1 API Contract Reviewer skill added via import. Closed by the `deprecation-policy` import ([part 2 spec](api-contract-reviewer.md)).
 - [ ] AC-15 Re-scan doesn't duplicate accepted or rejected conventions.
 - [ ] AC-16 Empty state before the first run; loading state while running.
 - [ ] AC-17 UI strings come from `conventions.json`.
 
-AC-12 moved to the part 2 spec: "API Contract Reviewer has 3–4 skills; the PR describes the without/with-skills experiment."
+AC-12 moved to the [part 2 spec](api-contract-reviewer.md): "API Contract Reviewer has 3–4 skills; the PR describes the without/with-skills experiment."
 
 ### Traceability
 | FR | AC |
