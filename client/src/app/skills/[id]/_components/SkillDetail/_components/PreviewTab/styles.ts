@@ -1,0 +1,41 @@
+import type { CSSProperties } from "react";
+
+export const s = {
+  wrap: { maxWidth: 980, display: "flex", flexDirection: "column", gap: 16 } satisfies CSSProperties,
+  h2: { fontSize: 18, fontWeight: 700 } satisfies CSSProperties,
+  subtitle: { fontSize: 13.5, color: "var(--text-secondary)", marginTop: 4 } satisfies CSSProperties,
+  card: {
+    padding: "22px 26px",
+    borderRadius: 10,
+    border: "1px solid var(--border)",
+    background: "var(--bg-surface)",
+    fontSize: 14,
+  } satisfies CSSProperties,
+  toggle: {
+    display: "flex",
+    alignItems: "center",
+    gap: 8,
+    width: "100%",
+    padding: "10px 14px",
+    border: "1px solid var(--border)",
+    borderRadius: 9,
+    background: "var(--bg-surface)",
+    color: "var(--text-secondary)",
+    fontSize: 13,
+    cursor: "pointer",
+    textAlign: "left",
+  } satisfies CSSProperties,
+  pre: {
+    margin: "8px 0 0",
+    padding: 14,
+    borderRadius: 9,
+    border: "1px solid var(--border)",
+    background: "var(--code-bg)",
+    fontFamily: "var(--font-mono)",
+    fontSize: 12.5,
+    lineHeight: 1.6,
+    whiteSpace: "pre-wrap",
+    overflowX: "auto",
+  } satisfies CSSProperties,
+  error: { fontSize: 13, color: "var(--crit)" } satisfies CSSProperties,
+} as const;

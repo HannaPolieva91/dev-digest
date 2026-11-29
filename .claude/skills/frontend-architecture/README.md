@@ -1,6 +1,6 @@
 # frontend-architecture — README
 
-**Version:** 1.1.0 (2026-11-28) · **Owner:** DevDigest team · **Scope:** `client/`
+**Version:** 1.2.1 (2026-11-29) · **Owner:** DevDigest team · **Scope:** `client/`
 
 Human-facing notes for the skill. The agent reads `SKILL.md` and `references/`; this file records *why* the rules exist and *where they come from*, so the team can review, version and update the skill.
 
@@ -89,6 +89,10 @@ Enforcement ideas (for later)
 - No automated enforcement yet — candidate: dependency-cruiser rule "nothing outside `app/` imports `app/**`".
 
 ## Changelog
+
+- **1.2.1** (2026-11-29) — a nested route may use its parent route's `_components/` (parent → nested and unrelated routes stay forbidden); hooks without server calls added to the decision guide.
+
+- **1.2.0** (2026-11-28) — route-level `_hooks/` for hooks only one route uses; tests load i18n messages via the `@messages/*` alias.
 
 - **1.1.0** (2026-11-28) — aligned with the real repo: component-folder anatomy, nested `_components`, route-level constants/helpers/styles, flat `lib/`, `@/lib/hooks` barrel, `@/` alias rule, `styles.ts` rules; removed invented `_lib/`, `lib/utils/`.
 

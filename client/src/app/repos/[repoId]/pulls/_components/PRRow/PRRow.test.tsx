@@ -5,7 +5,7 @@ import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, cleanup } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { PrMeta } from "@/lib/types";
-import messages from "../../../../../../../messages/en/prReview.json";
+import messages from "@messages/en/prReview.json";
 import { PRRow } from "./PRRow";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));

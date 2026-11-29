@@ -45,10 +45,10 @@ client/
 ## Rules
 
 1. **Routes stay thin.** `page.tsx` reads params, calls hooks, composes components. Derivations go to `helpers.ts`.
-2. **Private folders start with `_`.** `_components/` is never routed and means "only for this route/component".
+2. **Private folders start with `_`.** `_components/` is never routed and means "only for this route/component". A route's `_components/` also serves the routes nested under it (rule 5).
 3. **Nest children under their only parent.** `RunTraceDrawer/_components/TraceBody/` — not a sibling at route level — so deleting the parent deletes its children.
-4. **Promote on the second consumer, not before.** When a second route needs a component, move it to `components/<group>/` in the same change and fix both imports. Same for logic: component `helpers.ts` → route `helpers.ts` → `lib/<topic>.ts`.
-5. **Import direction:** `vendor` ← `lib` ← `components` ← `app`. Nothing outside `app/` imports from `app/`; no route imports another route's `_components/`.
+4. **Promote on the second consumer, not before.** When a second, unrelated route needs a component (a nested route doesn't count), move it to `components/<group>/` in the same change and fix both imports. Same for logic: component `helpers.ts` → route `helpers.ts` → `lib/<topic>.ts`.
+5. **Import direction:** `vendor` ← `lib` ← `components` ← `app`. Nothing outside `app/` imports from `app/`; no route imports an unrelated route's `_components/`. Nested → parent is allowed (`app/skills/[id]/page.tsx` → `app/skills/_components/SkillsLayout`); parent → nested is not.
 6. **`index.ts` per component folder is the convention** (`export { X, X as default } from "./X"`). Don't add barrels that re-export a whole directory tree beyond the existing `@devdigest/ui` and `@/lib/hooks`.
 
 ## Good vs bad

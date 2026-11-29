@@ -2,7 +2,7 @@
 name: frontend-architecture
 description: Where things go in the DevDigest client (Next.js App Router + React 19 + TanStack Query + next-intl). Use whenever you create, move, split or review files under client/ — a page or route, a component, a hook, constants, helpers, styles, types, business logic, data fetching, i18n strings or tests — and whenever the question is "where should this live?", "should I split this component?", "helpers or lib?", "is this business logic?". Also use when reviewing a diff that touches client/ for architecture and code organization. Covers placement and boundaries only; React idioms, Next.js APIs, TypeScript and RTL testing live in their own skills.
 metadata:
-  version: "1.1.0"
+  version: "1.2.1"
   owner: DevDigest team
   scope: client/
 ---
@@ -26,6 +26,7 @@ Two principles drive every rule:
 | Child used by one component only | `<Name>/_components/<Child>/` (nest, don't flatten) |
 | Shared app components (2+ routes) | `components/<kebab-group>/` — e.g. `components/app-shell/AppShell.tsx`, `components/diff-viewer/<Name>/` |
 | Hooks of a shared component group | `components/<group>/hooks/useX.ts` + `hooks/index.ts` |
+| Hook used by one route only (no server state) | `app/<route>/_hooks/useX.ts` — e.g. `app/skills/[id]/_hooks/useUnsavedGuard.ts` |
 | HTTP client | `lib/api.ts` (`ApiError`) — the only place that calls the server |
 | Server-state hooks (TanStack Query) | `lib/hooks/<domain>.ts` (core, agents, reviews, repo-intel, trace), imported via `@/lib/hooks` |
 | Domain logic shared across routes | `lib/<topic>.ts` (e.g. `lib/findings.ts` + `findings.test.ts`) |
@@ -67,23 +68,26 @@ Stop at the first "yes":
    - used by one route → `app/<route>/helpers.ts`;
    - used by 2+ routes → `lib/<topic>.ts`.
 5. **A domain-free helper** (format cost, build a GitHub URL, clamp)? → `lib/<verb-noun>.ts`.
-6. **A component?** One route → `_components/<Name>/`. Only one parent → parent's `_components/`. 2+ routes → `components/<group>/`. Generic visual primitive → check `@devdigest/ui` first.
-7. **A constant?** One file → top of that file (e.g. `OPEN_STATUSES` in a page is fine if only the page uses it). Several files of a component/route → that folder's `constants.ts`. Across routes → `lib/<topic>.ts` or `lib/feature-models.ts`-style module.
-8. **Inline styles?** → the folder's `styles.ts` as `s.<part>`. Dynamic styles are functions (`s.card(focused, color)`).
+6. **A hook without server calls?** (UI/application state) Used by one component → that component's folder; one route → `app/<route>/_hooks/useX.ts`; a shared component group → `components/<group>/hooks/`; domain-free and used by 2+ sections → `lib/`.
+7. **A component?** One route (or a route and the routes nested under it) → `_components/<Name>/`. Only one parent → parent's `_components/`. 2+ routes → `components/<group>/`. Generic visual primitive → check `@devdigest/ui` first.
+8. **A constant?** One file → top of that file (e.g. `OPEN_STATUSES` in a page is fine if only the page uses it). Several files of a component/route → that folder's `constants.ts`. Across routes → `lib/<topic>.ts` or `lib/feature-models.ts`-style module.
+9. **Inline styles?** → the folder's `styles.ts` as `s.<part>`. Dynamic styles are functions (`s.card(focused, color)`).
 
 ## Imports
 
 - Cross-folder imports use the `@/` alias (`@/lib/github-urls`, `@/components/app-shell`). Never climb with deep relatives like `../../../../../../../lib/x` — it breaks on every move and hides the layer you are crossing.
 - Inside a component folder use `./constants`, `./helpers`, `./styles`, `./_components/X`.
 - Contracts from `@devdigest/shared`, UI from `@devdigest/ui`, hooks from `@/lib/hooks`.
-- Never import from another route's `_components/`. If you need it, promote it to `components/` in the same change.
+- Tests load i18n messages via `@messages/en/<namespace>.json` (alias in `tsconfig.json` + `vitest.config.ts`), never `../../…/messages/…`.
+- A nested route may use its **parent** route's `_components/` (and route-level `constants.ts` / `helpers.ts`): `app/skills/[id]/page.tsx` → `../_components/SkillsLayout`. They are one section of the app. Never the other way round: a parent doesn't import from a nested route.
+- Never import from an **unrelated** (sibling or other-section) route's `_components/`. If you need it, promote it to `components/` in the same change.
 
 ## Business vs application vs UI logic
 
 | Kind | Example | Lives in | Tested with |
 |---|---|---|---|
 | Business logic | `sizeOf(pr)`, sort findings by severity, count blockers | `helpers.ts` / `lib/<topic>.ts` | Vitest, no React |
-| Application logic | selected finding, run review, SSE subscription, URL query state | hooks (`lib/hooks`, `components/<group>/hooks`) | renderHook / RTL |
+| Application logic | selected finding, run review, SSE subscription, URL query state, unsaved-changes guard | hooks (`lib/hooks`, `components/<group>/hooks`, route `_hooks/`) | renderHook / RTL |
 | UI | JSX, layout, event wiring | component `.tsx` + `styles.ts` | RTL |
 
 A hook or page body with `filter`/`sort`/`reduce` over domain data is a smell: extract a named pure function into `helpers.ts` and test it. More: `references/logic-placement.md`.
@@ -109,7 +113,7 @@ Report findings most severe first:
 ```
 
 - **critical** — boundary that causes bugs or leaks: component calls `fetch`/server directly; client imports server-only code or secrets; shared component imports from a route folder; a server contract type redefined instead of imported from `@devdigest/shared`.
-- **major** — business logic inline in a page/component/hook; user-facing string hard-coded (including in helpers/constants); logic duplicated that already exists in `lib/`; component imported from another route's `_components/`.
+- **major** — business logic inline in a page/component/hook; user-facing string hard-coded (including in helpers/constants); logic duplicated that already exists in `lib/`; component imported from an unrelated route's `_components/`, or by a parent from its nested route (nested → parent is fine).
 - **minor** — deep relative import instead of `@/`; inline styles instead of `styles.ts`; misplaced constant; missing colocated test for new helpers; premature split.
 
 Flag what the diff changes; mention pre-existing issues it touches as follow-ups, not blockers.
