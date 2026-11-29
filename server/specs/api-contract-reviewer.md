@@ -54,21 +54,37 @@ The client is unchanged in the PR on purpose.
 Model output varies between runs, so one run per side is weak evidence. Recommended: three runs per side.
 
 ## 6. Results
-Fill in after the runs. Per cell: found or missed, and severity.
 
-| | Run A (no skills) | Run B (4 skills) |
+One run per side so far (2026-11-29, Europe/Warsaw), PR head `1f4a493`, same agent, model and
+system prompt. **Preliminary:** the recommended repeats (§5) are not done.
+
+| | Run A (no skills), 21:26 | Run B (4 skills), 21:27 |
 |---|---|---|
-| B1 route renamed | | |
-| B2 response field renamed | | |
-| B3 field became required | | |
-| S1 flagged as breaking (should be no) | | |
-| Missing deprecation / version bump / changelog mentioned | | |
-| Other findings (false positives) | | |
-| Verdict | | |
-| Skills block tokens | — | |
-| Cost | | |
+| Run id | `10a1eb5b` | `5c70db34` |
+| B1 route renamed | found, CRITICAL | found, CRITICAL |
+| B2 response field renamed | found, WARNING; the change is described inaccurately | found, CRITICAL; named as a rename |
+| B3 field became required | found, WARNING | found, WARNING |
+| S1 flagged as breaking (should be no) | flagged, WARNING | flagged, **CRITICAL** |
+| Missing deprecation mentioned | yes (B1) | yes (B1) |
+| Missing version bump / changelog | no finding | no finding; a changelog appears only in the B2 fix text |
+| Other findings (false positives) | none | none |
+| Verdict / score | `request_changes` / 29 | `request_changes` / 0 |
+| Skills block tokens | — | 1 211 |
+| Input / output tokens | 2 923 / 1 279 | 4 200 / 1 414 |
+| Cost | $0.00057 | $0.00074 |
 
-Conclusion:
+Two earlier runs on the same PR (21:19, 21:23) used the **seeded** agent by mistake and are not
+part of the experiment.
+
+Conclusion (preliminary):
+- All three breaking changes were found with and without the skills.
+- With the skills, B2 got the correct severity and a better description.
+- With the skills, the control got worse (WARNING → CRITICAL), although `breaking-change` says a new
+  response field is not breaking. A likely cause, not verified: the `response-schema` line "schema/type
+  and actual returned object disagree → CRITICAL", since `Skill` has no `body_length`.
+- `semver-discipline` produced no finding about the missing version bump.
+- B3 stayed WARNING although `breaking-change` lists a newly required field as CRITICAL.
+- The system prompt defines no severity levels, which may explain the WARNINGs without skills.
 
 ## 7. Acceptance criteria
 - [ ] AC-12 API Contract Reviewer has 3–4 skills; the PR describes the without/with-skills experiment.
