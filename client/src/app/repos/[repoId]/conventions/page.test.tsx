@@ -6,7 +6,7 @@ import type { ConventionCandidate } from "@devdigest/shared";
 import conventions from "@messages/en/conventions.json";
 import { ApiError } from "@/lib/api";
 import { createQueryClient } from "@/lib/providers";
-import { notify } from "@/lib/toast";
+import { notify, ToastProvider } from "@/lib/toast";
 
 const api = { get: vi.fn(), post: vi.fn(), patch: vi.fn() };
 vi.mock("@/lib/api", async (original) => ({
@@ -48,7 +48,9 @@ function renderPage(qc = createQueryClient()) {
   return render(
     <NextIntlClientProvider locale="en" messages={{ conventions }}>
       <QueryClientProvider client={qc}>
-        <ConventionsPage />
+        <ToastProvider>
+          <ConventionsPage />
+        </ToastProvider>
       </QueryClientProvider>
     </NextIntlClientProvider>,
   );
@@ -157,6 +159,17 @@ describe("/repos/:repoId/conventions", () => {
     fireEvent.click(reject());
     await waitFor(() => expect(within(card).queryByText("Rejected")).not.toBeInTheDocument());
     expect(api.patch).toHaveBeenLastCalledWith("/conventions/a", { status: "pending" });
+  });
+
+  it("opens the skill modal only once something is accepted", async () => {
+    rows = [candidate("a")];
+    renderPage();
+    const button = await screen.findByRole("button", { name: "Accept as Skill" });
+    expect(button).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
   it("accepts a candidate", async () => {

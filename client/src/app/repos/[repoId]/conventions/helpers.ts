@@ -3,6 +3,7 @@ import { ApiError } from "@/lib/api";
 import {
   EXTRACTION_ERROR_CODES,
   FENCE_LANGUAGES,
+  MAX_EVIDENCE_FILES,
   SKILL_LIMITS,
   SLUG_MAX_WORDS,
 } from "./constants";
@@ -75,7 +76,7 @@ export function buildSkillBody(
 
 /** Unique evidence paths of the accepted candidates, in order. */
 export function evidenceFiles(candidates: ConventionCandidate[]): string[] {
-  return [...new Set(acceptedOnly(candidates).map((c) => c.evidence_path))];
+  return [...new Set(acceptedOnly(candidates).map((c) => c.evidence_path))].slice(0, MAX_EVIDENCE_FILES);
 }
 
 export interface SkillDraft {

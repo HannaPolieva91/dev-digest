@@ -6,27 +6,33 @@ import React from "react";
 import { useTranslations } from "next-intl";
 import { Button, FormField, Modal, Textarea, TextInput } from "@devdigest/ui";
 import type { ConventionCandidate } from "@devdigest/shared";
+import { ApiError } from "@/lib/api";
+import { useCreateSkill } from "@/lib/hooks/skills";
+import { useToast } from "@/lib/toast";
 import { DEFAULT_SKILL_NAME, SKILL_LIMITS } from "../../constants";
-import { acceptedOnly, buildSkillBody, invalidFields, type SkillDraft } from "../../helpers";
+import {
+  acceptedOnly,
+  buildSkillBody,
+  evidenceFiles,
+  invalidFields,
+  type SkillDraft,
+} from "../../helpers";
 import { s } from "./styles";
 
 export function CreateSkillFromConventionsModal({
   repoName,
   candidates,
-  pending,
-  error,
-  onSubmit,
   onClose,
 }: {
   repoName: string;
   candidates: ConventionCandidate[];
-  pending?: boolean;
-  /** Why the last save failed; the form keeps its input. */
-  error?: string | null;
-  onSubmit: (draft: SkillDraft) => void;
   onClose: () => void;
 }) {
   const t = useTranslations("conventions.modal");
+  const toast = useToast();
+  // A failed save keeps the modal open with the input; the reason is shown inside.
+  const create = useCreateSkill({ inlineError: true });
+  const pending = create.isPending;
   // Filled once, on open: a background refetch must not overwrite what the user typed.
   const [draft, setDraft] = React.useState<SkillDraft>(() => ({
     name: DEFAULT_SKILL_NAME,
@@ -39,6 +45,27 @@ export function CreateSkillFromConventionsModal({
   const close = () => {
     if (!pending) onClose();
   };
+  const save = () =>
+    create.mutate(
+      {
+        ...draft,
+        type: "convention",
+        source: "extracted",
+        evidence_files: evidenceFiles(candidates),
+      },
+      {
+        onSuccess: (skill) => {
+          toast.success(t("created", { name: skill.name }));
+          onClose();
+        },
+      },
+    );
+  const failure = create.error;
+  const error = !failure
+    ? null
+    : failure instanceof ApiError && failure.status === 409
+      ? t("nameTaken", { name: create.variables?.name.trim() ?? "" })
+      : t("saveFailed", { message: failure.message });
   const limit = (key: keyof SkillDraft) =>
     tooLong.includes(key) && (
       <div role="alert" style={s.error}>
@@ -57,7 +84,7 @@ export function CreateSkillFromConventionsModal({
           <Button kind="secondary" onClick={close} disabled={pending}>
             {t("cancel")}
           </Button>
-          <Button kind="primary" icon="Sparkles" onClick={() => onSubmit(draft)} disabled={!valid || pending}>
+          <Button kind="primary" icon="Sparkles" onClick={save} disabled={!valid || pending}>
             {pending ? t("saving") : t("create")}
           </Button>
         </div>

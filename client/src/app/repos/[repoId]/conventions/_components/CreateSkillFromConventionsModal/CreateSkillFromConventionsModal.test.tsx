@@ -1,8 +1,19 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { render, screen, cleanup, fireEvent } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { NextIntlClientProvider } from "next-intl";
 import type { ConventionCandidate } from "@devdigest/shared";
 import conventions from "@messages/en/conventions.json";
+import { ApiError } from "@/lib/api";
+import { createQueryClient } from "@/lib/providers";
+import { notify, ToastProvider } from "@/lib/toast";
+
+const post = vi.fn();
+vi.mock("@/lib/api", async (original) => ({
+  ...(await original<typeof import("@/lib/api")>()),
+  api: { post: (...a: unknown[]) => post(...a) },
+}));
+
 import { CreateSkillFromConventionsModal } from "./CreateSkillFromConventionsModal";
 
 const candidate = (id: string, status: ConventionCandidate["status"]): ConventionCandidate => ({
@@ -18,19 +29,20 @@ const candidate = (id: string, status: ConventionCandidate["status"]): Conventio
   github_url: null,
 });
 
-const onSubmit = vi.fn();
 const onClose = vi.fn();
 
-function renderModal(extra: { pending?: boolean; error?: string } = {}) {
+function renderModal() {
   render(
     <NextIntlClientProvider locale="en" messages={{ conventions }}>
-      <CreateSkillFromConventionsModal
-        repoName="payments-api"
-        candidates={[candidate("yes", "accepted"), candidate("no", "rejected")]}
-        onSubmit={onSubmit}
-        onClose={onClose}
-        {...extra}
-      />
+      <QueryClientProvider client={createQueryClient()}>
+        <ToastProvider>
+          <CreateSkillFromConventionsModal
+            repoName="payments-api"
+            candidates={[candidate("yes", "accepted"), candidate("no", "rejected")]}
+            onClose={onClose}
+          />
+        </ToastProvider>
+      </QueryClientProvider>
     </NextIntlClientProvider>,
   );
   const [name, description, body] = screen.getAllByRole("textbox") as HTMLInputElement[];
@@ -52,13 +64,22 @@ describe("CreateSkillFromConventionsModal", () => {
     expect(f.body.value).not.toContain("Rule no.");
   });
 
-  it("lets name, description and body be edited before saving", () => {
+  it("saves the edited fields as an extracted convention skill, then closes", async () => {
+    post.mockResolvedValue({ id: "s1", name: "my-skill" });
     const f = renderModal();
     fireEvent.change(f.name, { target: { value: "my-skill" } });
     fireEvent.change(f.description, { target: { value: "Use on API changes." } });
     fireEvent.change(f.body, { target: { value: "# mine" } });
     fireEvent.click(create());
-    expect(onSubmit).toHaveBeenCalledWith({ name: "my-skill", description: "Use on API changes.", body: "# mine" });
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(post).toHaveBeenCalledWith("/skills", {
+      name: "my-skill",
+      description: "Use on API changes.",
+      body: "# mine",
+      type: "convention",
+      source: "extracted",
+      evidence_files: ["src/yes.ts"],
+    });
   });
 
   it("refuses an empty description and a body over 50 000 characters", () => {
@@ -75,13 +96,33 @@ describe("CreateSkillFromConventionsModal", () => {
     renderModal();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(onClose).toHaveBeenCalled();
-    expect(onSubmit).not.toHaveBeenCalled();
+    expect(post).not.toHaveBeenCalled();
   });
 
-  it("shows a save error and cannot be closed while saving", () => {
-    renderModal({ pending: true, error: "Name taken" });
-    expect(screen.getByRole("alert")).toHaveTextContent("Name taken");
-    expect(screen.getByRole("button", { name: "Saving…" })).toBeDisabled();
+  it("stays open with the input on a duplicate name, without a toast", async () => {
+    const toast = vi.spyOn(notify, "error");
+    post.mockRejectedValue(new ApiError("exists", 409, "conflict"));
+    const f = renderModal();
+    fireEvent.change(f.description, { target: { value: "Mine." } });
+    fireEvent.click(create());
+    expect(await screen.findByRole("alert")).toHaveTextContent("“repo-conventions” already exists");
+    expect(f.description.value).toBe("Mine.");
+    expect(onClose).not.toHaveBeenCalled();
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it("shows a validation error from the server", async () => {
+    post.mockRejectedValue(new ApiError("Request validation failed", 422, "validation_error"));
+    renderModal();
+    fireEvent.click(create());
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not save the skill: Request validation failed");
+  });
+
+  it("cannot be closed or resubmitted while saving", async () => {
+    post.mockReturnValue(new Promise(() => {}));
+    renderModal();
+    fireEvent.click(create());
+    expect(await screen.findByRole("button", { name: "Saving…" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(onClose).not.toHaveBeenCalled();
   });

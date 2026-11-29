@@ -11,6 +11,7 @@ export const SKELETON_CARDS = 3;
 export const DEFAULT_SKILL_NAME = "repo-conventions";
 /** Same limits as the server's POST /skills. */
 export const SKILL_LIMITS = { name: 80, description: 500, body: 50_000 } as const;
+export const MAX_EVIDENCE_FILES = 100;
 /** Slug of a rule heading in the skill body. */
 export const SLUG_MAX_WORDS = 6;
 export const FENCE_LANGUAGES: Record<string, string> = {

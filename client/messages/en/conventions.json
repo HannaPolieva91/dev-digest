@@ -29,7 +29,6 @@
   "card": {
     "confidence": "Confidence",
     "accepted": "Accepted",
-    "accepting": "Accepting…",
     "acceptAsSkill": "Accept as Skill",
     "accept": "Accept",
     "reject": "Reject",
@@ -54,6 +53,9 @@
     },
     "cancel": "Cancel",
     "create": "Create skill",
-    "saving": "Saving…"
+    "saving": "Saving…",
+    "created": "Skill “{name}” created",
+    "nameTaken": "A skill named “{name}” already exists. Choose another name.",
+    "saveFailed": "Could not save the skill: {message}"
   }
 }

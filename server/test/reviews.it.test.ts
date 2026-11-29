@@ -218,6 +218,43 @@ d('A2 reviews + agents (Testcontainers pg)', () => {
     await app.close();
   });
 
+  it('an extracted skill linked to an agent reaches the review prompt and the trace', async () => {
+    const app = await appWith(REVIEW_FIXTURE);
+    const { pr } = await setupRepoAndPr(pg.handle.db, workspaceId);
+    const skill = (
+      await app.inject({
+        method: 'POST',
+        url: '/skills',
+        payload: {
+          name: 'repo-conventions',
+          description: 'House conventions.',
+          type: 'convention',
+          source: 'extracted',
+          body: '# repo-conventions\n\nAwait every query.',
+        },
+      })
+    ).json();
+    const agent = (
+      await app.inject({
+        method: 'POST',
+        url: '/agents',
+        payload: { name: 'Conv', provider: 'openai', model: 'gpt-4.1', system_prompt: 'conv' },
+      })
+    ).json();
+    await app.inject({ method: 'POST', url: `/agents/${agent.id}/skills`, payload: { skill_id: skill.id } });
+
+    const res = await app.inject({ method: 'POST', url: `/pulls/${pr.id}/review`, payload: { agentId: agent.id } });
+    await waitForPrRuns(pg.handle.db, pr.id, { expected: 1 });
+    const runId = res.json().runs[0].run_id;
+    const trace = (await app.inject({ method: 'GET', url: `/runs/${runId}/trace` })).json();
+    expect(trace.prompt_assembly.skills).toContain('<skill name="repo-conventions">');
+    expect(trace.prompt_assembly.skills).toContain('Await every query.');
+    expect(trace.prompt_assembly.skills_used).toEqual(['repo-conventions']);
+    expect(trace.prompt_assembly.skills_tokens).toBeGreaterThan(0);
+
+    await app.close();
+  });
+
   it('PR list: cost_usd = SUM of done runs with cost; null when no cost data', async () => {
     const app = await appWith(REVIEW_FIXTURE);
     const { repo, pr } = await setupRepoAndPr(pg.handle.db, workspaceId);

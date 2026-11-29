@@ -4,6 +4,10 @@ export const MAX_SKILL_DESCRIPTION_CHARS = 500;
 /** ~12k tokens — a skill is a focused rule set, not a whole handbook. */
 export const MAX_SKILL_BODY_CHARS = 50_000;
 
+/** Evidence paths stored with an extracted skill. */
+export const MAX_EVIDENCE_FILES = 100;
+export const MAX_EVIDENCE_PATH_CHARS = 1_000;
+
 /** Decoded upload size (.md or .zip). */
 export const MAX_UPLOAD_BYTES = 1_000_000;
 /** JSON body cap for the preview route: base64 inflates ~4/3 plus envelope. */

@@ -1,6 +1,6 @@
 /** `modules/skills/helpers.ts` — version notes and list summaries (pure). */
 import { describe, it, expect } from 'vitest';
-import { buildSkillUpdateSet, normalizeVersionNote, restoreNote, toStatsSummaries } from '../src/modules/skills/helpers.js';
+import { buildSkillUpdateSet, isUntrustedSource, normalizeVersionNote, restoreNote, toStatsSummaries } from '../src/modules/skills/helpers.js';
 
 describe('normalizeVersionNote', () => {
   it('treats blank as no note and trims / caps the rest', () => {
@@ -31,5 +31,12 @@ describe('buildSkillUpdateSet', () => {
   it('writes metadata as given and bumps the version only with a new body', () => {
     expect(buildSkillUpdateSet(existing, { name: 'n', enabled: false })).toEqual({ set: { name: 'n', enabled: false }, bodyChanged: false });
     expect(buildSkillUpdateSet(existing, { body: '# c' })).toEqual({ set: { body: '# c', version: 4 }, bodyChanged: true });
+  });
+});
+
+describe('isUntrustedSource', () => {
+  it('trusts hand-written and reviewed extracted skills, not imported ones', () => {
+    expect((['manual', 'extracted'] as const).map(isUntrustedSource)).toEqual([false, false]);
+    expect((['imported_url', 'imported_file', 'community'] as const).map(isUntrustedSource)).toEqual([true, true, true]);
   });
 });

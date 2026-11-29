@@ -37,6 +37,8 @@ export interface CreateSkillInput {
   body: string;
   source?: SkillSource;
   enabled?: boolean;
+  /** Repo paths the rules were extracted from. */
+  evidence_files?: string[];
 }
 
 export interface UpdateSkillInput {
@@ -76,6 +78,7 @@ export class SkillsService {
       type: input.type,
       source,
       body: input.body,
+      evidenceFiles: input.evidence_files ?? null,
       // Imported skills are someone else's instructions: saved disabled until vetted.
       enabled: isUntrustedSource(source) ? false : (input.enabled ?? true),
     }));

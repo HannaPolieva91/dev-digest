@@ -6,6 +6,8 @@ import { getContext } from '../_shared/context.js';
 import { IdParams } from '../_shared/schemas.js';
 import { NotFoundError } from '../../platform/errors.js';
 import {
+  MAX_EVIDENCE_FILES,
+  MAX_EVIDENCE_PATH_CHARS,
   MAX_INT4,
   MAX_SKILL_BODY_CHARS,
   MAX_SKILL_DESCRIPTION_CHARS,
@@ -20,7 +22,7 @@ import { SkillsService } from './service.js';
  *   GET    /skills                  → list (workspace-scoped)
  *   GET    /skills/stats            → per-skill summary for the list (agents; accept rate later)
  *   GET    /skills/:id              → one skill
- *   POST   /skills                  → create (manual, or confirm an import preview)
+ *   POST   /skills                  → create (manual, confirm an import preview, or from conventions)
  *   PUT    /skills/:id              → edit / toggle enabled (a body change → new version)
  *   DELETE /skills/:id              → delete (unlinks from every agent)
  *   GET    /skills/:id/versions     → body history + notes, newest first
@@ -43,8 +45,12 @@ const CreateSkillBody = z.object({
   description: Description,
   type: SkillType,
   body: Body,
-  // Only file imports may be confirmed through here; URL/community imports don't exist yet.
-  source: z.enum([SkillSource.enum.manual, SkillSource.enum.imported_file]).optional(),
+  // Hand-written, a confirmed file import, or extracted from a repo's conventions;
+  // URL/community imports don't exist yet.
+  source: z
+    .enum([SkillSource.enum.manual, SkillSource.enum.imported_file, SkillSource.enum.extracted])
+    .optional(),
+  evidence_files: z.array(text(MAX_EVIDENCE_PATH_CHARS)).max(MAX_EVIDENCE_FILES).optional(),
   enabled: z.boolean().optional(),
 });
 

@@ -11,12 +11,15 @@ import { RepoNotFound } from "@/components/repo-not-found";
 import { useConventions, useExtractConventions } from "@/lib/hooks/conventions";
 import { useActiveRepo, useRepoNotFound } from "@/lib/repo-context";
 import { ConventionCard } from "./_components/ConventionCard";
+import { CreateSkillFromConventionsModal } from "./_components/CreateSkillFromConventionsModal";
 import { SKELETON_CARDS } from "./constants";
-import { extractionErrorMessage, isNoneGrounded } from "./helpers";
+import { acceptedOnly, extractionErrorMessage, isNoneGrounded } from "./helpers";
 import { s } from "./styles";
 
 export default function ConventionsPage() {
   const t = useTranslations("conventions.page");
+  const tCard = useTranslations("conventions.card");
+  const [creating, setCreating] = React.useState(false);
   const { repoId } = useParams<{ repoId: string }>();
   const { activeRepo } = useActiveRepo();
   const repoNotFound = useRepoNotFound(repoId);
@@ -34,6 +37,8 @@ export default function ConventionsPage() {
 
   const hasCandidates = (candidates?.length ?? 0) > 0;
   const run = () => extract.mutate();
+  const acceptedCount = acceptedOnly(candidates ?? []).length;
+  const repoName = activeRepo?.name ?? t("repoFallback");
   const failure = extract.error && !extract.running ? extractionErrorMessage(extract.error) : null;
   const noneGrounded = extract.data && !extract.running && isNoneGrounded(extract.data) ? extract.data : null;
 
@@ -45,7 +50,7 @@ export default function ConventionsPage() {
             <h1 style={s.title}>
               {t("headingPrefix")}
               <span className="mono" style={s.repo}>
-                {activeRepo?.name ?? t("repoFallback")}
+                {repoName}
               </span>
             </h1>
             <p style={s.subtitle}>
@@ -56,6 +61,9 @@ export default function ConventionsPage() {
             <div style={s.actions}>
               <Button kind="secondary" icon="RefreshCw" onClick={run} loading={extract.running}>
                 {extract.running ? t("scanning") : t("rescan")}
+              </Button>
+              <Button kind="primary" icon="Sparkles" onClick={() => setCreating(true)} disabled={acceptedCount === 0}>
+                {tCard("acceptAsSkill")}
               </Button>
             </div>
           )}
@@ -101,6 +109,13 @@ export default function ConventionsPage() {
           </div>
         )}
       </div>
+      {creating && candidates && (
+        <CreateSkillFromConventionsModal
+          repoName={repoName}
+          candidates={candidates}
+          onClose={() => setCreating(false)}
+        />
+      )}
     </AppShell>
   );
 }

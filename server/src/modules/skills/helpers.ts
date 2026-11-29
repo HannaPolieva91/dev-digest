@@ -19,11 +19,12 @@ export function toSkillDto(row: SkillRow): Skill {
 }
 
 /**
- * Anything not written by hand in this workspace is someone else's
- * instructions — it starts disabled until a human vets and enables it.
+ * Imported and community skills are someone else's instructions — they start
+ * disabled until a human vets and enables them. `extracted` is the exception:
+ * the user reads and edits the body in the create modal, which is that vetting.
  */
 export function isUntrustedSource(source: SkillSource): boolean {
-  return source !== 'manual';
+  return source !== 'manual' && source !== 'extracted';
 }
 
 /** Only a body change creates a new immutable version (name/description/type are metadata). */
