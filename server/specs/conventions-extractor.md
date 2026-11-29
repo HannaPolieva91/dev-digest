@@ -262,5 +262,9 @@ AC-5 and AC-11 are delivery criteria. AC-13 (several skills) and AC-14 (import) 
 - `pnpm test`, `pnpm typecheck` (server + client); manual run of §9; `pr-self-review` before the PR.
 
 ## 12. Completion (Phase 5)
-- PR description: what was built, decisions from §10, video, and next steps (wider sample selection; the model's confidence is uncalibrated). Part 2 experiment results are described per the part 2 spec.
+- PR description: what was built, decisions from §10, video, and next steps:
+  - wider sample selection;
+  - the model's confidence is uncalibrated;
+  - enforce "commit only on green tests" with a hook (`5bed87b` was committed with a failing test);
+  - `agents-versions.it.test.ts` is flaky (1 failure in 5 full runs), unrelated to this feature. Part 2 experiment results are described per the part 2 spec.
 - Learnings → CLAUDE.md / engineering-insights skill: what the agent misunderstood and which rule to write down.
