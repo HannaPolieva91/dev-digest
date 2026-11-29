@@ -39,5 +39,21 @@
     "save": "Save",
     "cancel": "Cancel",
     "evidenceLines": "{path}:L{start}–L{end}"
+  },
+  "modal": {
+    "title": "Create skill from conventions",
+    "description": "{count, plural, one {# house convention} other {# house conventions}} extracted from {repo}",
+    "nameLabel": "Name",
+    "descriptionLabel": "Description",
+    "bodyLabel": "Skill body",
+    "reviewHint": "Reviewers receive this text as trusted instructions. Read it before saving.",
+    "tooLong": {
+      "name": "The name is longer than {max} characters.",
+      "description": "The description is longer than {max} characters.",
+      "body": "The body is longer than {max} characters."
+    },
+    "cancel": "Cancel",
+    "create": "Create skill",
+    "saving": "Saving…"
   }
 }
