@@ -185,15 +185,31 @@ export const SkillStatsSummary = z.object({
 export type SkillStatsSummary = z.infer<typeof SkillStatsSummary>;
 
 // ---- Conventions ----
+export const ConventionStatus = z.enum(['pending', 'accepted', 'rejected']);
+export type ConventionStatus = z.infer<typeof ConventionStatus>;
+
 export const ConventionCandidate = z.object({
   id: z.string(),
   rule: z.string(),
   evidence_path: z.string(),
   evidence_snippet: z.string(),
   confidence: z.number().min(0).max(1),
-  accepted: z.boolean(),
+  status: ConventionStatus,
+  /** 1-based, inclusive; fixed at extraction. Null only for rows older than these fields. */
+  start_line: z.number().int().positive().nullable(),
+  end_line: z.number().int().positive().nullable(),
+  commit_sha: z.string().nullable(),
+  github_url: z.string().nullable(),
 });
 export type ConventionCandidate = z.infer<typeof ConventionCandidate>;
+
+/** One extraction run: what was saved, what the model returned, what failed the evidence check. */
+export const ConventionExtractionResult = z.object({
+  candidates: z.array(ConventionCandidate),
+  found: z.number().int().nonnegative(),
+  dropped: z.number().int().nonnegative(),
+});
+export type ConventionExtractionResult = z.infer<typeof ConventionExtractionResult>;
 
 // ---- Agents ----
 export const Provider = z.enum(['openai', 'anthropic', 'openrouter']);

@@ -32,3 +32,20 @@ export async function waitForPrRuns(
     await new Promise((r) => setTimeout(r, 25));
   }
 }
+
+/**
+ * A run turns terminal before its trace is saved (run-executor writes
+ * `agent_runs` first), so waiting for the status alone races the trace read.
+ */
+export async function waitForTrace(
+  app: { inject(opts: { method: 'GET'; url: string }): Promise<{ statusCode: number; json(): any }> },
+  runId: string,
+  timeoutMs = 10_000,
+) {
+  const start = Date.now();
+  for (;;) {
+    const res = await app.inject({ method: 'GET', url: `/runs/${runId}/trace` });
+    if (res.statusCode === 200 || Date.now() - start > timeoutMs) return res.json();
+    await new Promise((r) => setTimeout(r, 25));
+  }
+}

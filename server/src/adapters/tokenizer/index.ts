@@ -30,7 +30,9 @@ export class TiktokenTokenizer implements Tokenizer {
     if (this.broken) return approxTokens(text);
     try {
       this.enc ??= getEncoding('cl100k_base');
-      return this.enc.encode(text).length;
+      // Counted text is repo content: `<|endoftext|>` in it is plain text, not an
+      // error that would switch this shared instance to the heuristic for good.
+      return this.enc.encode(text, [], []).length;
     } catch {
       // BPE load failed once — don't retry per call; stick to the heuristic.
       this.broken = true;

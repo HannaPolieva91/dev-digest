@@ -65,3 +65,21 @@ describe('routes (no DB)', () => {
     await app.close();
   });
 });
+
+describe('conventions routes: validation (no DB)', () => {
+  const id = '00000000-0000-0000-0000-000000000000';
+  it.each([
+    ['GET', '/repos/not-a-uuid/conventions', undefined],
+    ['POST', '/repos/not-a-uuid/conventions/extract', undefined],
+    ['PATCH', `/conventions/${id}`, {}],
+    ['PATCH', `/conventions/${id}`, { status: 'done' }],
+    ['PATCH', `/conventions/${id}`, { rule: '   ' }],
+    ['PATCH', `/conventions/${id}`, { rule: 'x'.repeat(501) }],
+  ] as const)('%s %s rejects bad input with 422', async (method, url, payload) => {
+    const app = await buildApp({ config });
+    const res = await app.inject({ method, url, ...(payload ? { payload } : {}) });
+    expect(res.statusCode).toBe(422);
+    expect(res.json().error.code).toBe('validation_error');
+    await app.close();
+  });
+});

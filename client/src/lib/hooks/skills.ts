@@ -82,10 +82,17 @@ export interface SkillInput {
   body: string;
 }
 
-export function useCreateSkill() {
+export function useCreateSkill(options?: { inlineError?: boolean }) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: SkillInput & { source?: "manual" | "imported_file" }) =>
+    meta: { inlineError: options?.inlineError }, // the caller shows the failure itself
+    mutationFn: (
+      input: SkillInput & {
+        source?: "manual" | "imported_file" | "extracted";
+        enabled?: boolean;
+        evidence_files?: string[];
+      },
+    ) =>
       api.post<Skill>("/skills", input),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: SKILLS_KEY });

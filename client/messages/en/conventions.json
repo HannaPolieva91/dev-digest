@@ -15,12 +15,50 @@
       "body": "Scan the repo to surface house-rules — naming, error handling, structure — each backed by evidence you can turn into a Skill.",
       "cta": "Run extraction"
     },
-    "candidateCount": "{count, plural, one {# candidate} other {# candidates}} · grounded against sampled files"
+    "candidateCount": "{count, plural, one {# candidate} other {# candidates}} · grounded against sampled files",
+    "noneGrounded": "{found} found, {dropped} dropped without evidence. Re-scan to try again.",
+    "scanSummary": "Scan finished: {added, plural, =0 {no new candidates} one {# new candidate} other {# new candidates}}, {kept} accepted or rejected kept.",
+    "errors": {
+      "repo_intel_off": "Repository intelligence is off. Turn it on (REPO_INTEL_ENABLED=true), then restart the API.",
+      "repo_not_cloned": "The repository is not cloned yet. Wait for the clone to finish, or retry it.",
+      "repo_not_indexed": "The repository is not indexed yet. Wait for indexing to finish, or run it.",
+      "llm_key_missing": "No API key for {provider}. Add the key in Settings.",
+      "extraction_failed": "The run failed. Nothing was changed.",
+      "unknown": "Extraction failed: {message}"
+    }
   },
   "card": {
     "confidence": "Confidence",
     "accepted": "Accepted",
-    "accepting": "Accepting…",
-    "acceptAsSkill": "Accept as Skill"
+    "acceptAsSkill": "Accept as Skill",
+    "accept": "Accept",
+    "reject": "Reject",
+    "rejected": "Rejected",
+    "editRule": "Edit rule",
+    "ruleLabel": "Rule text",
+    "save": "Save",
+    "cancel": "Cancel",
+    "evidenceLines": "{path}:L{start}–L{end}",
+    "ruleEmpty": "Enter the rule text.",
+    "ruleTooLong": "The rule is longer than {max} characters."
+  },
+  "modal": {
+    "title": "Create skill from conventions",
+    "description": "{count, plural, one {# house convention} other {# house conventions}} extracted from {repo}",
+    "nameLabel": "Name",
+    "descriptionLabel": "Description",
+    "bodyLabel": "Skill body",
+    "reviewHint": "Reviewers receive this text as trusted instructions. Read it before saving.",
+    "tooLong": {
+      "name": "The name is longer than {max} characters.",
+      "description": "The description is longer than {max} characters.",
+      "body": "The body is longer than {max} characters."
+    },
+    "cancel": "Cancel",
+    "create": "Create skill",
+    "saving": "Saving…",
+    "created": "Skill “{name}” created",
+    "nameTaken": "A skill named “{name}” already exists. Choose another name.",
+    "saveFailed": "Could not save the skill: {message}"
   }
 }

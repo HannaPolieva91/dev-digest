@@ -79,6 +79,37 @@ d('skills module', () => {
     await app.close();
   });
 
+  it('stores an extracted skill enabled with its evidence files; a duplicate name is 409', async () => {
+    const app = await makeApp();
+    const payload = skill('extracted-conventions', {
+      type: 'convention',
+      source: 'extracted',
+      evidence_files: ['src/a.ts', 'src/b.ts'],
+      enabled: true,
+    });
+    const created = await app.inject({ method: 'POST', url: '/skills', payload });
+    expect(created.statusCode).toBe(201);
+    expect(created.json()).toMatchObject({
+      type: 'convention',
+      source: 'extracted',
+      enabled: true,
+      evidence_files: ['src/a.ts', 'src/b.ts'],
+    });
+    const unconfirmed = await app.inject({
+      method: 'POST',
+      url: '/skills',
+      payload: skill('extracted-unconfirmed', { source: 'extracted' }),
+    });
+    expect(unconfirmed.json()).toMatchObject({ source: 'extracted', enabled: false });
+    const dup = await app.inject({ method: 'POST', url: '/skills', payload });
+    expect(dup.statusCode).toBe(409);
+    for (const bad of [{ description: ' ' }, { body: 'x'.repeat(50_001) }]) {
+      const res = await app.inject({ method: 'POST', url: '/skills', payload: { ...payload, name: 'other', ...bad } });
+      expect(res.statusCode).toBe(422);
+    }
+    await app.close();
+  });
+
   it('import: preview saves nothing; a confirmed import is stored disabled', async () => {
     const app = await makeApp();
     const before = (await app.inject({ method: 'GET', url: '/skills' })).json().length;

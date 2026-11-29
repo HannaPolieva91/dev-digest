@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { startPg, dockerAvailable, type PgFixture } from './helpers/pg.js';
-import { waitForPrRuns } from './helpers/runs.js';
+import { waitForPrRuns, waitForTrace } from './helpers/runs.js';
 import { buildApp } from '../src/app.js';
 import { loadConfig } from '../src/platform/config.js';
 import { seed } from '../src/db/seed.js';
@@ -198,7 +198,7 @@ d('A2 reviews + agents (Testcontainers pg)', () => {
 
     // a run_traces document was written (single doc)
     const runId = body.runs[0].run_id;
-    const trace = (await app.inject({ method: 'GET', url: `/runs/${runId}/trace` })).json();
+    const trace = await waitForTrace(app, runId);
     expect(trace.config.model).toBe('gpt-4.1');
     expect(trace.stats.grounding).toBe('1/2 passed');
     expect(trace.log.length).toBeGreaterThan(0);
@@ -214,6 +214,44 @@ d('A2 reviews + agents (Testcontainers pg)', () => {
     expect(trace.stats.cost_usd).toBeCloseTo(run!.costUsd!, 10);
     const runs = (await app.inject({ method: 'GET', url: `/pulls/${pr.id}/runs` })).json();
     expect(runs[0].cost_usd).toBeCloseTo(run!.costUsd!, 10);
+
+    await app.close();
+  });
+
+  it('an extracted skill linked to an agent reaches the review prompt and the trace', async () => {
+    const app = await appWith(REVIEW_FIXTURE);
+    const { pr } = await setupRepoAndPr(pg.handle.db, workspaceId);
+    const skill = (
+      await app.inject({
+        method: 'POST',
+        url: '/skills',
+        payload: {
+          name: 'repo-conventions',
+          description: 'House conventions.',
+          type: 'convention',
+          source: 'extracted',
+          enabled: true,
+          body: '# repo-conventions\n\nAwait every query.',
+        },
+      })
+    ).json();
+    const agent = (
+      await app.inject({
+        method: 'POST',
+        url: '/agents',
+        payload: { name: 'Conv', provider: 'openai', model: 'gpt-4.1', system_prompt: 'conv' },
+      })
+    ).json();
+    await app.inject({ method: 'POST', url: `/agents/${agent.id}/skills`, payload: { skill_id: skill.id } });
+
+    const res = await app.inject({ method: 'POST', url: `/pulls/${pr.id}/review`, payload: { agentId: agent.id } });
+    await waitForPrRuns(pg.handle.db, pr.id, { expected: 1 });
+    const runId = res.json().runs[0].run_id;
+    const trace = await waitForTrace(app, runId);
+    expect(trace.prompt_assembly.skills).toContain('<skill name="repo-conventions">');
+    expect(trace.prompt_assembly.skills).toContain('Await every query.');
+    expect(trace.prompt_assembly.skills_used).toEqual(['repo-conventions']);
+    expect(trace.prompt_assembly.skills_tokens).toBeGreaterThan(0);
 
     await app.close();
   });
