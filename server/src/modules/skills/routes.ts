@@ -18,7 +18,7 @@ import { SkillsService } from './service.js';
 /**
  * Skills module.
  *   GET    /skills                  → list (workspace-scoped)
- *   GET    /skills/stats            → per-skill summary for the list (agents; accept rate later)
+ *   GET    /skills/summary          → per-skill summary for the list (agents; accept rate later)
  *   GET    /skills/:id              → one skill
  *   POST   /skills                  → create (manual, or confirm an import preview)
  *   PUT    /skills/:id              → edit / toggle enabled (a body change → new version)
@@ -45,7 +45,7 @@ const CreateSkillBody = z.object({
   body: Body,
   // Only file imports may be confirmed through here; URL/community imports don't exist yet.
   source: z.enum([SkillSource.enum.manual, SkillSource.enum.imported_file]).optional(),
-  enabled: z.boolean().optional(),
+  enabled: z.boolean(),
 });
 
 const UpdateSkillBody = z.object({
@@ -76,7 +76,7 @@ export default async function skillsRoutes(appBase: FastifyInstance) {
     return service.list(workspaceId);
   });
 
-  app.get('/skills/stats', async (req) => {
+  app.get('/skills/summary', async (req) => {
     const { workspaceId } = await getContext(app.container, req);
     return service.statsSummaries(workspaceId);
   });
@@ -85,7 +85,7 @@ export default async function skillsRoutes(appBase: FastifyInstance) {
     const { workspaceId } = await getContext(app.container, req);
     const skill = await service.get(workspaceId, req.params.id);
     if (!skill) throw new NotFoundError('Skill not found');
-    return skill;
+    return { ...skill, body_length: skill.body.length };
   });
 
   app.post('/skills', { schema: { body: CreateSkillBody } }, async (req, reply) => {
@@ -126,7 +126,7 @@ export default async function skillsRoutes(appBase: FastifyInstance) {
     const { workspaceId } = await getContext(app.container, req);
     const block = await service.promptBlock(workspaceId, req.params.id);
     if (!block) throw new NotFoundError('Skill not found');
-    return block;
+    return { block: block.block, token_count: block.tokens };
   });
 
   app.post(
