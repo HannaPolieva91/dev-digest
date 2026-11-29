@@ -79,6 +79,11 @@ export function evidenceFiles(candidates: ConventionCandidate[]): string[] {
   return [...new Set(acceptedOnly(candidates).map((c) => c.evidence_path))].slice(0, MAX_EVIDENCE_FILES);
 }
 
+/** Rename the `# <name>` heading the body starts with; any other first line is left alone. */
+export function withHeading(body: string, name: string): string {
+  return body.replace(/^# .*/, () => `# ${name}`);
+}
+
 export interface SkillDraft {
   name: string;
   description: string;

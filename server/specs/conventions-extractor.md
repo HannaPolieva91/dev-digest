@@ -141,6 +141,8 @@ Where the design mocks show an out-of-scope element, this list wins. Inline edit
   - (3) Markdown body, editable, pre-filled in the FR-8 format
   - (4) Cancel / Create skill
 
+  The body's `# <name>` heading follows the name until the user edits the body.
+
   Type and Enabled are not editable here (`convention`, on). On 409 or a validation error the modal stays open, keeps the input and shows the message.
 - **FR-12** All strings come from `client/messages/en/conventions.json` (add missing keys there).
 - **FR-15 Errors.** Each case shows its own explicit message:

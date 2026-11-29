@@ -15,6 +15,7 @@ import {
   buildSkillBody,
   evidenceFiles,
   invalidFields,
+  withHeading,
   type SkillDraft,
 } from "../../helpers";
 import { s } from "./styles";
@@ -39,7 +40,15 @@ export function CreateSkillFromConventionsModal({
     description: t("description", { count: acceptedOnly(candidates).length, repo: repoName }),
     body: buildSkillBody(DEFAULT_SKILL_NAME, repoName, candidates),
   }));
+  // The body heading follows the name until the user edits the body themselves.
+  const [bodyEdited, setBodyEdited] = React.useState(false);
   const set = (key: keyof SkillDraft) => (value: string) => setDraft((d) => ({ ...d, [key]: value }));
+  const setName = (name: string) =>
+    setDraft((d) => ({ ...d, name, body: bodyEdited ? d.body : withHeading(d.body, name) }));
+  const setBody = (body: string) => {
+    setBodyEdited(true);
+    set("body")(body);
+  };
   const { empty, tooLong } = invalidFields(draft);
   const valid = empty.length === 0 && tooLong.length === 0;
   const close = () => {
@@ -98,7 +107,7 @@ export function CreateSkillFromConventionsModal({
           </div>
         )}
         <FormField label={t("nameLabel")} required>
-          <TextInput value={draft.name} onChange={set("name")} mono />
+          <TextInput value={draft.name} onChange={setName} mono />
           {limit("name")}
         </FormField>
         <FormField label={t("descriptionLabel")} required>
@@ -106,7 +115,7 @@ export function CreateSkillFromConventionsModal({
           {limit("description")}
         </FormField>
         <FormField label={t("bodyLabel")} required>
-          <Textarea value={draft.body} onChange={set("body")} rows={16} mono />
+          <Textarea value={draft.body} onChange={setBody} rows={16} mono />
           {limit("body")}
         </FormField>
       </div>

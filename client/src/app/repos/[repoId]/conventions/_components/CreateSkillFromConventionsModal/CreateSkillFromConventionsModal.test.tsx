@@ -64,6 +64,17 @@ describe("CreateSkillFromConventionsModal", () => {
     expect(f.body.value).not.toContain("Rule no.");
   });
 
+  it("keeps the body heading in step with the name until the body is edited", () => {
+    const f = renderModal();
+    fireEvent.change(f.name, { target: { value: "api-$&-rules" } });
+    expect(f.body.value).toMatch(/^# api-\$&-rules\n/);
+    expect(f.body.value).toContain("Rule yes.");
+
+    fireEvent.change(f.body, { target: { value: "# my heading\nmine" } });
+    fireEvent.change(f.name, { target: { value: "other" } });
+    expect(f.body.value).toBe("# my heading\nmine");
+  });
+
   it("saves the edited fields as an extracted convention skill, then closes", async () => {
     post.mockResolvedValue({ id: "s1", name: "my-skill" });
     const f = renderModal();
