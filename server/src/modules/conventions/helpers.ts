@@ -1,4 +1,6 @@
 import { posix } from 'node:path';
+import type { ConventionCandidate } from '@devdigest/shared';
+import type { ConventionRow } from './repository.js';
 import { MAX_LINES_PER_FILE, MIN_SNIPPET_CHARS } from './constants.js';
 
 /** Pure rules of the conventions module: what may be sent, and what counts as evidence. */
@@ -119,4 +121,21 @@ export function githubBlobUrl(
   const file = path.split('/').map(encodeURIComponent).join('/');
   const range = endLine === startLine ? `#L${startLine}` : `#L${startLine}-L${endLine}`;
   return `https://github.com/${fullName}/blob/${sha}/${file}${range}`;
+}
+
+/** Row → API shape. The link needs the SHA and lines captured at extraction. */
+export function toConventionDto(row: ConventionRow, repoFullName: string): ConventionCandidate {
+  const { evidencePath: path, startLine: start, endLine: end, commitSha: sha } = row;
+  return {
+    id: row.id,
+    rule: row.rule,
+    evidence_path: path ?? '',
+    evidence_snippet: row.evidenceSnippet ?? '',
+    confidence: row.confidence ?? 0,
+    status: row.status,
+    start_line: start,
+    end_line: end,
+    commit_sha: sha,
+    github_url: path && sha && start && end ? githubBlobUrl(repoFullName, sha, path, start, end) : null,
+  };
 }

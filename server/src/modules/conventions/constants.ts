@@ -45,3 +45,6 @@ export const CONFIG_FILES = [
   // editorconfig
   '.editorconfig',
 ] as const;
+
+/** One large structured answer takes longer than the adapters' 60 s default. */
+export const EXTRACTION_TIMEOUT_MS = 180_000;
