@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { startPg, dockerAvailable, type PgFixture } from './helpers/pg.js';
-import { Container } from '../src/platform/container.js';
+import { Container, type ContainerOverrides } from '../src/platform/container.js';
+import { buildApp } from '../src/app.js';
 import { loadConfig } from '../src/platform/config.js';
 import { seed } from '../src/db/seed.js';
 import * as t from '../src/db/schema.js';
@@ -129,5 +130,153 @@ d('conventions service: extract', () => {
     const none = await setup([candidate('x', { evidence_path: 'src/nope.ts' })]).service.extract(workspaceId, repoId);
     expect(none).toEqual({ candidates: [], found: 1, dropped: 1 });
     expect(await stored()).toHaveLength(2);
+  });
+});
+
+d('conventions API', () => {
+  let pg: PgFixture;
+  let workspaceId: string;
+  let repoId: string;
+
+  beforeAll(async () => {
+    pg = await startPg();
+    ({ workspaceId } = await seed(pg.handle.db));
+  });
+  afterAll(async () => {
+    await pg?.stop();
+  });
+
+  async function insertRepo(name: string, extra: { workspaceId?: string; clonePath?: string | null } = {}) {
+    const [repo] = await pg.handle.db
+      .insert(t.repos)
+      .values({ workspaceId, owner: 'acme', name, fullName: `acme/${name}`, clonePath: `/mock/${name}`, ...extra })
+      .returning();
+    return repo!.id;
+  }
+
+  async function makeApp(
+    opts: {
+      candidates?: unknown[];
+      samples?: string[];
+      env?: Record<string, string>;
+      overrides?: ContainerOverrides;
+    } = {},
+  ) {
+    const llm = new MockLLMProvider('openai', {
+      structuredBySchema: { ConventionExtraction: { candidates: opts.candidates ?? [candidate('Await queries.')] } },
+    });
+    const config = loadConfig({
+      ...process.env,
+      NODE_ENV: 'test',
+      REPO_INTEL_ENABLED: 'true',
+      ...opts.env,
+    } as NodeJS.ProcessEnv);
+    const app = await buildApp({
+      config,
+      db: pg.handle.db,
+      overrides: {
+        llm: { openai: llm },
+        git: new MockGitClient({ files: FILES, head: 'abc123' }),
+        secrets: new MockSecretsProvider(),
+        repoIntel: { getConventionSamples: async () => opts.samples ?? ['src/users.ts'] } as unknown as RepoIntel,
+        ...opts.overrides,
+      },
+    });
+    return { app, llm };
+  }
+
+  const extract = (app: Awaited<ReturnType<typeof makeApp>>['app'], id = repoId) =>
+    app.inject({ method: 'POST', url: `/repos/${id}/conventions/extract` });
+  const list = async (app: Awaited<ReturnType<typeof makeApp>>['app'], id = repoId) =>
+    (await app.inject({ method: 'GET', url: `/repos/${id}/conventions` })).json();
+
+  it('extracts with exactly one model call and lists the grounded candidates', async () => {
+    repoId = await insertRepo('api');
+    const { app, llm } = await makeApp({
+      candidates: [candidate('Await queries.'), candidate('Invented.', { evidence_path: 'src/nope.ts' })],
+    });
+    const res = await extract(app);
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ found: 2, dropped: 1 });
+    expect(llm.calls.filter((c) => c.method === 'completeStructured')).toHaveLength(1);
+    expect(await list(app)).toEqual(res.json().candidates);
+    await app.close();
+  });
+
+  it('persists every status transition; a rule edit keeps the status', async () => {
+    const { app } = await makeApp();
+    const [{ id }] = await list(app);
+    const patch = (payload: object) => app.inject({ method: 'PATCH', url: `/conventions/${id}`, payload });
+
+    for (const status of ['accepted', 'rejected', 'pending', 'rejected', 'accepted', 'pending', 'accepted']) {
+      expect((await patch({ status })).json()).toMatchObject({ status });
+      expect((await list(app))[0]).toMatchObject({ status });
+    }
+    const edited = await patch({ rule: '  Always await queries.  ' });
+    expect(edited.json()).toMatchObject({ rule: 'Always await queries.', status: 'accepted' });
+    expect((await list(app))[0]).toMatchObject({ rule: 'Always await queries.', status: 'accepted' });
+    await app.close();
+  });
+
+  it('a schema failure is a 502 after one call and changes nothing', async () => {
+    const seeded = await makeApp({ candidates: [candidate('Pending one.')] });
+    await extract(seeded.app);
+    const before = await list(seeded.app);
+    expect(before.map((c: { status: string }) => c.status).sort()).toEqual(['accepted', 'pending']);
+    await seeded.app.close();
+
+    const { app, llm } = await makeApp({ candidates: [{ rule: 'no evidence fields' }] });
+    const res = await extract(app);
+    expect(res.statusCode).toBe(502);
+    expect(res.json().error.code).toBe('extraction_failed');
+    expect(llm.calls).toHaveLength(1);
+    expect(await list(app)).toEqual(before);
+    await app.close();
+  });
+
+  it('reports 0 grounded as found = dropped and keeps the list', async () => {
+    const { app } = await makeApp({ candidates: [candidate('x', { evidence_snippet: '}' })] });
+    const before = await list(app);
+    expect((await extract(app)).json()).toEqual({ candidates: [], found: 1, dropped: 1 });
+    expect(await list(app)).toEqual(before);
+    await app.close();
+  });
+
+  it.each([
+    ['repo_intel_off', { env: { REPO_INTEL_ENABLED: 'false' } }, {}],
+    ['repo_not_cloned', {}, { clonePath: null }],
+    ['repo_not_indexed', { samples: [] }, {}],
+    ['llm_key_missing', { overrides: { llm: {} } }, {}],
+  ])('answers 409 %s without calling the model', async (code, appOpts, repoExtra) => {
+    const id = await insertRepo(code, repoExtra);
+    const { app, llm } = await makeApp(appOpts);
+    const res = await extract(app, id);
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error.code).toBe(code);
+    expect(llm.calls).toHaveLength(0);
+    await app.close();
+  });
+
+  it('hides another workspace: list, extract and update are 404', async () => {
+    const [other] = await pg.handle.db.insert(t.workspaces).values({ name: 'other-conv' }).returning();
+    const foreignRepo = await insertRepo('foreign', { workspaceId: other!.id });
+    const [foreign] = await pg.handle.db
+      .insert(t.conventions)
+      .values({ workspaceId: other!.id, repoId: foreignRepo, rule: 'theirs' })
+      .returning();
+    const { app, llm } = await makeApp();
+
+    expect((await app.inject({ method: 'GET', url: `/repos/${foreignRepo}/conventions` })).statusCode).toBe(404);
+    expect((await extract(app, foreignRepo)).statusCode).toBe(404);
+    const patched = await app.inject({
+      method: 'PATCH',
+      url: `/conventions/${foreign!.id}`,
+      payload: { status: 'accepted' },
+    });
+    expect(patched.statusCode).toBe(404);
+    expect(llm.calls).toHaveLength(0);
+    const [row] = await pg.handle.db.select().from(t.conventions).where(eq(t.conventions.id, foreign!.id));
+    expect(row).toMatchObject({ rule: 'theirs', status: 'pending' });
+    await app.close();
   });
 });
