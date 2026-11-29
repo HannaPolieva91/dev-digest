@@ -11,6 +11,7 @@ import {
   EXTRACTION_SCHEMA_NAME,
   EXTRACTION_TIMEOUT_MS,
   INPUT_TOKEN_BUDGET,
+  MAX_CANDIDATES,
   PACKAGE_DISCOVERY_PATHS,
   SAMPLE_FILE_COUNT,
 } from './constants.js';
@@ -25,7 +26,12 @@ import {
   topLevelDirs,
   type SampleFile,
 } from './helpers.js';
-import { buildExtractionMessages, ConventionExtraction, fileBlock } from './prompt.js';
+import {
+  buildExtractionMessages,
+  ConventionExtraction,
+  fileBlock,
+  isInvalidCandidate,
+} from './prompt.js';
 import {
   ConventionsRepository,
   type ConventionPatch,
@@ -113,7 +119,15 @@ export class ConventionsService {
     const decided = (await this.repo.list(workspaceId, repoId)).filter((row) => row.status !== 'pending');
     const seen = new Set(decided.map((row) => evidenceKey(row.evidencePath ?? '', row.evidenceSnippet ?? '')));
     let duplicates = 0;
-    for (const candidate of answer.candidates) {
+    for (const [index, candidate] of answer.candidates.entries()) {
+      // Malformed, or past the item limit: both break the output schema.
+      if (isInvalidCandidate(candidate) || index >= MAX_CANDIDATES) {
+        const why = isInvalidCandidate(candidate)
+          ? candidate.schemaInvalid
+          : { fields: ['(over the item limit)'], path: candidate.evidence_path };
+        log.info({ repoId, reason: 'schema_invalid', ...why }, 'conventions: candidate dropped');
+        continue;
+      }
       const path = normalizeRepoPath(candidate.evidence_path);
       // A skipped file is not even read.
       const content = isSkippedPath(path) ? '' : await read(path);

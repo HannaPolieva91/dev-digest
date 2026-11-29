@@ -4,19 +4,54 @@ import type { ChatMessage } from '@devdigest/shared';
 import { MAX_CANDIDATES, MAX_RULE_CHARS } from './constants.js';
 import type { SampleFile } from './helpers.js';
 
-/** What the model returns. Server-owned fields (id, status, lines, SHA, URL) are not asked for. */
-export const ConventionExtraction = z.object({
-  candidates: z
-    .array(
-      z.object({
-        rule: z.string().min(1).max(MAX_RULE_CHARS),
-        evidence_path: z.string(),
-        evidence_snippet: z.string(),
-        confidence: z.number().min(0).max(1),
-      }),
-    )
-    .max(MAX_CANDIDATES),
+const Candidate = z.object({
+  rule: z.string().min(1).max(MAX_RULE_CHARS),
+  evidence_path: z.string(),
+  evidence_snippet: z.string(),
+  confidence: z.number().min(0).max(1),
 });
+export type Candidate = z.infer<typeof Candidate>;
+
+/** An item of the answer that does not match `Candidate`; kept so it can be counted and logged. */
+export interface InvalidCandidate {
+  schemaInvalid: { fields: string[]; path: string | null };
+}
+
+/**
+ * Each item is validated on its own: a bad one is marked, not fatal. `.catch`
+ * leaves the JSON schema sent to the model exactly that of `Candidate`.
+ */
+const Item = Candidate.catch(({ error, input }) => {
+  const path = (input as { evidence_path?: unknown } | null)?.evidence_path;
+  const invalid: InvalidCandidate = {
+    schemaInvalid: {
+      // Issue paths start at the answer's root; the last key names the field.
+      fields: error.issues.map((i) => {
+        const key = i.path[i.path.length - 1];
+        return typeof key === 'string' ? key : '(item)';
+      }),
+      path: typeof path === 'string' ? path : null,
+    },
+  };
+  return invalid as unknown as Candidate;
+}) as z.ZodType<Candidate | InvalidCandidate>;
+
+export function isInvalidCandidate(item: Candidate | InvalidCandidate): item is InvalidCandidate {
+  return 'schemaInvalid' in item;
+}
+
+/**
+ * What the model returns. Server-owned fields (id, status, lines, SHA, URL) are
+ * not asked for. The answer as a whole fails only when it is not this shape, or
+ * it has items and none of them is valid. The item limit is applied by the
+ * service, so one item too many does not lose the rest.
+ */
+export const ConventionExtraction = z
+  .object({ candidates: z.array(Item) })
+  .refine((a) => a.candidates.length === 0 || !a.candidates.every(isInvalidCandidate), {
+    message: 'No candidate matches the schema',
+    path: ['candidates'],
+  });
 export type ConventionExtraction = z.infer<typeof ConventionExtraction>;
 
 /** Extraction-specific guard; the review engine's INJECTION_GUARD talks about findings. */

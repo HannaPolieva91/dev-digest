@@ -242,7 +242,22 @@ d('conventions API', () => {
     await app.close();
   });
 
-  it('a schema failure is a 502 after one call and changes nothing', async () => {
+  it('drops only the invalid candidates, and those past the limit, counting them', async () => {
+    const id = await insertRepo('partial');
+    const filler = Array.from({ length: 13 }, () => candidate('Same proof.'));
+    const { app, llm } = await makeApp({
+      candidates: [candidate('Valid.'), candidate('Bad.', { confidence: 90 }), ...filler, candidate('Sixteenth.', OTHER_PROOF)],
+    });
+    const res = await extract(app, id);
+    expect(res.statusCode).toBe(200);
+    // 16 returned: 1 invalid + 1 over the limit dropped; the 13 repeats are duplicates, not dropped.
+    expect(res.json()).toMatchObject({ found: 16, dropped: 2 });
+    expect((await list(app, id)).map((c: { rule: string }) => c.rule)).toEqual(['Valid.']);
+    expect(llm.calls).toHaveLength(1);
+    await app.close();
+  });
+
+  it('an answer with no valid candidate is a 502 after one call and changes nothing', async () => {
     const seeded = await makeApp({ candidates: [candidate('Pending one.', OTHER_PROOF)] });
     await extract(seeded.app);
     const before = await list(seeded.app);

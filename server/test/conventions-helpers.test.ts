@@ -16,7 +16,12 @@ import {
   selectSample,
   truncateLines,
 } from '../src/modules/conventions/helpers.js';
-import { buildExtractionMessages, ConventionExtraction } from '../src/modules/conventions/prompt.js';
+import { toJsonSchema } from '../src/platform/structured.js';
+import {
+  buildExtractionMessages,
+  ConventionExtraction,
+  isInvalidCandidate,
+} from '../src/modules/conventions/prompt.js';
 
 const FILE = [
   "import { db } from './db';",
@@ -191,10 +196,43 @@ describe('extraction prompt', () => {
     expect(user!.content.match(/<\/untrusted>/g)).toHaveLength(1);
   });
 
-  it('limits the output to 15 candidates', () => {
-    const c = { rule: 'r', evidence_path: 'a.ts', evidence_snippet: 's', confidence: 0.5 };
-    expect(ConventionExtraction.safeParse({ candidates: Array(15).fill(c) }).success).toBe(true);
-    expect(ConventionExtraction.safeParse({ candidates: Array(16).fill(c) }).success).toBe(false);
+});
+
+describe('extraction output schema', () => {
+  const c = { rule: 'r', evidence_path: 'a.ts', evidence_snippet: 's', confidence: 0.5 };
+
+  it('marks each invalid item and keeps the valid ones', () => {
+    const answer = ConventionExtraction.parse({
+      candidates: [c, { ...c, confidence: 90 }, { rule: 'no evidence' }, 'text', null],
+    });
+    expect(answer.candidates.map(isInvalidCandidate)).toEqual([false, true, true, true, true]);
+    expect(answer.candidates[1]).toEqual({ schemaInvalid: { fields: ['confidence'], path: 'a.ts' } });
+  });
+
+  it('fails only when nothing parses or the answer has another shape', () => {
+    expect(ConventionExtraction.safeParse({ candidates: [] }).success).toBe(true);
+    expect(ConventionExtraction.safeParse({ candidates: [{ rule: 'x' }, 1] }).success).toBe(false);
+    expect(ConventionExtraction.safeParse({ rules: [c] }).success).toBe(false);
+    expect(ConventionExtraction.safeParse([c]).success).toBe(false);
+  });
+
+  it('still sends the model the strict candidate schema', () => {
+    const { schema } = toJsonSchema(ConventionExtraction, 'ConventionExtraction');
+    expect(schema).toMatchObject({
+      type: 'object',
+      required: ['candidates'],
+      properties: {
+        candidates: {
+          type: 'array',
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['rule', 'evidence_path', 'evidence_snippet', 'confidence'],
+            properties: { confidence: { type: 'number', minimum: 0, maximum: 1 } },
+          },
+        },
+      },
+    });
   });
 });
 
