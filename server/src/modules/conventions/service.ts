@@ -18,6 +18,7 @@ import {
 import {
   checkEvidence,
   configPaths,
+  countByLine,
   isSkippedPath,
   normalizeRepoPath,
   overlaps,
@@ -97,7 +98,8 @@ export class ConventionsService {
     const commitSha = await this.container.git.currentHead(ref).catch(() => {
       throw this.notCloned();
     });
-    const read = this.cachedReader(ref);
+    // Missing, unreadable or escaping paths read as empty.
+    const read = (path: string) => this.container.git.readFile(ref, path).catch(() => '');
 
     const dirs = topLevelDirs(indexed);
     const manifests = await Promise.all(dirs.map((dir) => read(`${dir}/package.json`)));
@@ -108,7 +110,7 @@ export class ConventionsService {
     );
     const sample = selectSample(
       files,
-      (file) => this.container.tokenizer.count(fileBlock(file)),
+      (file) => countByLine(fileBlock(file), (line) => this.container.tokenizer.count(line)),
       INPUT_TOKEN_BUDGET,
     );
     if (!sample.some((file) => ranked.includes(file.path))) throw this.notIndexed();
@@ -123,6 +125,8 @@ export class ConventionsService {
         ? [{ path: row.evidencePath, startLine: row.startLine, endLine: row.endLine }]
         : [],
     );
+    // Evidence may only come from what the model was given: no read follows a model-chosen path.
+    const sent = new Map(sample.map((file) => [file.path, file.content]));
     let duplicates = 0;
     for (const [index, candidate] of answer.candidates.entries()) {
       // Malformed, or past the item limit: both break the output schema.
@@ -134,9 +138,7 @@ export class ConventionsService {
         continue;
       }
       const path = normalizeRepoPath(candidate.evidence_path);
-      // A skipped file is not even read.
-      const content = isSkippedPath(path) ? '' : await read(path);
-      const check = checkEvidence(path, content, candidate.evidence_snippet);
+      const check = checkEvidence(path, sent.get(path), candidate.evidence_snippet);
       if ('reason' in check) {
         log.info({ repoId, reason: check.reason, path, rule: candidate.rule }, 'conventions: candidate dropped');
         continue;
@@ -239,19 +241,6 @@ export class ConventionsService {
         provider,
       });
     }
-  }
-
-  /** Whole-file reads, once each. Missing, unreadable or escaping paths read as empty. */
-  private cachedReader(ref: RepoRef): (path: string) => Promise<string> {
-    const cache = new Map<string, Promise<string>>();
-    return (path) => {
-      let content = cache.get(path);
-      if (!content) {
-        content = this.container.git.readFile(ref, path).catch(() => '');
-        cache.set(path, content);
-      }
-      return content;
-    };
   }
 
   private notCloned(): AppError {

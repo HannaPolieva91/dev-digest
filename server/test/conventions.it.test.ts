@@ -102,8 +102,8 @@ d('conventions service: extract', () => {
     expect(logged.find((l) => l.files)!.files).toEqual(['tsconfig.json', 'server/tsconfig.json', 'src/users.ts']);
     expect(logged.flatMap((l) => l.reason ?? [])).toEqual([
       'snippet_not_found',
-      'snippet_not_found',
-      'snippet_not_found',
+      'not_sampled',
+      'not_sampled',
       'duplicate',
     ]);
     expect(llm.calls).toHaveLength(1);
@@ -150,7 +150,7 @@ d('conventions service: extract', () => {
       candidate('Missing file.', { evidence_path: 'src/other.ts' }),
     ]).service.extract(workspaceId, repoId, log);
 
-    expect(logged.flatMap((l) => l.reason ?? [])).toEqual(['duplicate', 'duplicate', 'snippet_not_found']);
+    expect(logged.flatMap((l) => l.reason ?? [])).toEqual(['duplicate', 'duplicate', 'not_sampled']);
     expect(again).toEqual({ candidates: [], found: 3, dropped: 1 });
     expect((await stored()).map((r) => [r.rule, r.status]).sort()).toEqual([
       ['Await queries.', 'accepted'],
@@ -269,12 +269,35 @@ d('conventions API', () => {
         candidate('Nul line.', { evidence_path: 'src/nul.ts', evidence_snippet: '; // binary-ish literal' }),
         candidate('Good.'),
       ],
+      samples: ['src/users.ts', 'src/nul.ts'],
       overrides: { git: new MockGitClient({ files, head: 'abc123' }) },
     });
     const res = await extract(app, id);
     expect(res.statusCode).toBe(200);
     expect(res.json()).toMatchObject({ found: 4, dropped: 3 });
     expect((await list(app, id)).map((c: { rule: string }) => c.rule)).toEqual(['Good.']);
+    await app.close();
+  });
+
+  it('accepts evidence only from files it sent, and never reads a path the model chose', async () => {
+    const id = await insertRepo('unsent');
+    const proof = 'export const unsent = () => db.secrets.findMany();';
+    const git = new MockGitClient({ files: { ...FILES, 'src/unsent.ts': proof }, head: 'abc123' });
+    const reads: string[] = [];
+    const readFile = git.readFile.bind(git);
+    git.readFile = (repo, path) => (reads.push(path), readFile(repo, path));
+    const { app } = await makeApp({
+      candidates: [
+        candidate('Unsent.', { evidence_path: 'src/unsent.ts', evidence_snippet: proof }),
+        candidate('Slash.', { evidence_path: '.env/' }),
+        candidate('Good.', { evidence_path: './src/users.ts' }),
+      ],
+      overrides: { git },
+    });
+    expect((await extract(app, id)).json()).toMatchObject({ found: 3, dropped: 2 });
+    expect((await list(app, id)).map((c: { rule: string }) => c.rule)).toEqual(['Good.']);
+    expect(reads).not.toContain('src/unsent.ts');
+    expect(reads.some((p) => p.includes('.env'))).toBe(false);
     await app.close();
   });
 

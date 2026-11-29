@@ -72,9 +72,14 @@ Return at most ${MAX_CANDIDATES} candidates, strongest first. Each rule must des
 
 If the sample shows no convention, return an empty list.`;
 
-/** One file as the model sees it. The label is repo-controlled, so it can't break the tag. */
+/** Start of a closing `untrusted` tag: any case, any spacing, even if never closed. */
+const CLOSING_UNTRUSTED_RE = /<\s*\/\s*(?=untrusted\b)/gi;
+
+/** One file as the model sees it. Neither the label nor the content can break the tag. */
 export function fileBlock(file: SampleFile): string {
-  return wrapUntrusted(file.path.replace(/["<>\r\n]/g, ''), file.content);
+  // `wrapUntrusted` only defuses the exact lowercase tag.
+  const content = file.content.replace(CLOSING_UNTRUSTED_RE, '<\\/');
+  return wrapUntrusted(file.path.replace(/["<>\r\n]/g, ''), content);
 }
 
 export function buildExtractionMessages(files: SampleFile[]): ChatMessage[] {

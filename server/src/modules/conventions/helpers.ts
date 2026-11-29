@@ -22,9 +22,13 @@ const SECRET_NAME_RE = /secret|credential/;
 /** Obvious secret markers. `(?!=)` keeps a comparison such as `X_API_KEY==y` out. */
 const SECRET_CONTENT_RES = [/PRIVATE KEY-----/, /_API_KEY=(?!=)/, /SECRET=(?!=)/];
 
-/** Repo-relative form used for every check: `./a//b/../c` → `a/c`. */
+/**
+ * Repo-relative form used for every check: `./a//b/../c/` → `a/c`. Trailing
+ * slashes go because the file read drops them: `.env/` would otherwise pass the
+ * skip list and still open `.env`.
+ */
 export function normalizeRepoPath(path: string): string {
-  return posix.normalize(path.trim()).replace(/^(\.\/)+/, '');
+  return posix.normalize(path.trim()).replace(/^(\.\/)+/, '').replace(/\/+$/, '');
 }
 
 /**
@@ -51,6 +55,15 @@ export function truncateLines(content: string, maxLines: number = MAX_LINES_PER_
 /** Minified or generated text: too expensive to tokenize (see the constants). */
 export function isOversized(content: string): boolean {
   return content.length > MAX_FILE_CHARS || content.split('\n').some((line) => line.length > MAX_LINE_CHARS);
+}
+
+/**
+ * Token count of a text, summed line by line (each line break counts as one).
+ * The tokenizer is quadratic on a long run — runs of whitespace join across
+ * lines — so it only ever sees one capped line at a time.
+ */
+export function countByLine(text: string, count: (line: string) => number): number {
+  return text.split('\n').reduce((total, line) => total + count(line) + 1, 0);
 }
 
 /**
@@ -127,16 +140,18 @@ export function findEvidence(content: string, snippet: string): Evidence | null 
   return { startLine, endLine, snippet: text };
 }
 
-export type DropReason = 'skipped_path' | 'too_short' | 'snippet_not_found';
+export type DropReason = 'skipped_path' | 'not_sampled' | 'too_short' | 'snippet_not_found';
 
 export type EvidenceCheck = { evidence: Evidence } | { reason: DropReason };
 
 /**
- * Is `snippet` proof taken from `path`? `content` is the whole file, '' when it
- * is missing or unreadable (that is `snippet_not_found`).
+ * Is `snippet` proof taken from `path`? `content` is the text of that file as it
+ * was sent to the model; undefined when the file was not sent.
  */
-export function checkEvidence(path: string, content: string, snippet: string): EvidenceCheck {
-  if (isSkippedPath(path) || hasSecretMarkers(content)) return { reason: 'skipped_path' };
+export function checkEvidence(path: string, content: string | undefined, snippet: string): EvidenceCheck {
+  if (isSkippedPath(path)) return { reason: 'skipped_path' };
+  if (content === undefined) return { reason: 'not_sampled' };
+  if (hasSecretMarkers(content)) return { reason: 'skipped_path' };
   if (isTooShort(snippet)) return { reason: 'too_short' };
   const evidence = findEvidence(content, snippet);
   return evidence ? { evidence } : { reason: 'snippet_not_found' };
