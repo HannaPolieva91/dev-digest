@@ -55,7 +55,7 @@ Model output varies between runs, so each side is run three times.
 
 ## 6. Results
 
-Three runs per side (2026-11-29, 21:26–21:44 Europe/Warsaw), PR head `1f4a493`, same agent,
+Three runs per side (2026-11-29, 21:26–21:44 Europe/Madrid), PR head `1f4a493`, same agent,
 model and system prompt. The user prompt is identical within each side. C = CRITICAL, W = WARNING.
 
 | Run | Side | B1 | B2 | B3 | S1 (control) | Score |
