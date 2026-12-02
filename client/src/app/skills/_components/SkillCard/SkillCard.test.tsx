@@ -22,16 +22,17 @@ const SKILL: Skill = {
 function renderCard(props: Partial<React.ComponentProps<typeof SkillCard>> = {}) {
   const onSelect = vi.fn();
   const onToggle = vi.fn();
+  const onDelete = vi.fn();
   render(
     <NextIntlClientProvider locale="en" messages={{ skills }}>
-      <SkillCard skill={SKILL} agents={3} active={false} onSelect={onSelect} onToggle={onToggle} {...props} />
+      <SkillCard skill={SKILL} agents={3} active={false} onSelect={onSelect} onToggle={onToggle} onDelete={onDelete} {...props} />
     </NextIntlClientProvider>,
   );
-  return { onSelect, onToggle };
+  return { onSelect, onToggle, onDelete };
 }
 
 describe("SkillCard", () => {
-  it("shows name, description, type, source and the agents count; disabled is dimmed", () => {
+  it("shows name, description, type, source, version and the agents count; disabled is dimmed", () => {
     renderCard();
     expect(screen.getByText("phantom-api-gate")).toHaveStyle({ color: "var(--text-muted)" });
     expect(screen.getByText(/Detects imports/)).toBeInTheDocument();
@@ -39,6 +40,7 @@ describe("SkillCard", () => {
     expect(screen.getByText("Imported")).toBeInTheDocument();
     expect(screen.getByText("needs vetting")).toBeInTheDocument();
     expect(screen.getByText("3 agents")).toBeInTheDocument();
+    expect(screen.getByText("v1")).toBeInTheDocument();
     expect(screen.queryByText(/accept/)).not.toBeInTheDocument();
   });
 
@@ -49,6 +51,13 @@ describe("SkillCard", () => {
     expect(onSelect).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText("phantom-api-gate"));
     expect(onSelect).toHaveBeenCalledTimes(1);
+  });
+
+  it("the delete button asks to delete without opening the card", () => {
+    const { onSelect, onDelete } = renderCard();
+    fireEvent.click(screen.getByRole("button", { name: "Delete phantom-api-gate" }));
+    expect(onDelete).toHaveBeenCalledTimes(1);
+    expect(onSelect).not.toHaveBeenCalled();
   });
 
   it("the switch is not nested inside the control that opens the card", () => {

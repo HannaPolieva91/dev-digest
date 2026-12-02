@@ -7,6 +7,8 @@
 
 import React from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Skeleton, ErrorState } from "@devdigest/ui";
 import { AppShell } from "../../../../../components/app-shell";
 import { RepoNotFound } from "@/components/repo-not-found";
@@ -52,6 +54,9 @@ export default function PRDetailPage() {
   const { data: activeRuns } = usePrActiveRuns(prId);
   const { data: prRuns } = usePrRuns(prId);
   const deleteRun = useDeleteRun(prId);
+  const t = useTranslations("prReview");
+  const [runToDelete, setRunToDelete] = React.useState<string | null>(null);
+  const cancelRunDelete = React.useCallback(() => setRunToDelete(null), []);
   const liveRunIds = (activeRuns ?? []).map((r) => r.run_id);
   const reviewRunning = liveRunIds.length > 0;
   const cancel = useCancelRun();
@@ -154,10 +159,7 @@ export default function PRDetailPage() {
             headSha={pr.head_sha}
             cancelMutation={cancel}
             onOpenTrace={(id) => setParam("trace", id)}
-            onDelete={(id) => {
-              if (window.confirm("Delete this run from history? (its logs are removed too)"))
-                deleteRun.mutate(id);
-            }}
+            onDelete={setRunToDelete}
             onRunDone={onRunSettled}
           />
         )}
@@ -171,6 +173,18 @@ export default function PRDetailPage() {
           />
         )}
       </div>
+
+      {runToDelete && (
+        <ConfirmDialog
+          title={t("deleteRun.title")}
+          message={t("deleteRun.message")}
+          confirmLabel={t("deleteRun.confirm")}
+          cancelLabel={t("deleteRun.cancel")}
+          pending={deleteRun.isPending}
+          onCancel={cancelRunDelete}
+          onConfirm={() => deleteRun.mutate(runToDelete, { onSuccess: cancelRunDelete })}
+        />
+      )}
 
       {prId && traceRunId && (
         <RunTraceDrawer

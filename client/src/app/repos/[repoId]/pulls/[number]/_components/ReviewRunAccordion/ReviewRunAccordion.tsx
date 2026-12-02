@@ -6,7 +6,9 @@
 "use client";
 
 import React from "react";
+import { useTranslations } from "next-intl";
 import { Icon, Badge } from "@devdigest/ui";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import type { ReviewRecord, Verdict } from "@devdigest/shared";
 import { FindingsPanel } from "../FindingsPanel";
 import { VerdictBanner } from "../VerdictBanner";
@@ -52,6 +54,9 @@ export function ReviewRunAccordion({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetRunId, targetNonce, review.run_id]);
   const del = useDeleteReview(prId);
+  const t = useTranslations("prReview");
+  const [confirming, setConfirming] = React.useState(false);
+  const cancelDelete = React.useCallback(() => setConfirming(false), []);
   const findings = review.findings;
   const blockers = findings.filter((f) => f.severity === "CRITICAL" && !f.dismissed_at).length;
   const verdictColor = review.verdict ? VERDICT_COLOR[review.verdict] ?? "var(--text-muted)" : "var(--text-muted)";
@@ -109,9 +114,7 @@ export function ReviewRunAccordion({
         <button
           onClick={(e) => {
             e.stopPropagation();
-            if (window.confirm(`Delete this "${review.agent_name ?? "agent"}" review run and its findings?`)) {
-              del.mutate(review.id);
-            }
+            setConfirming(true);
           }}
           disabled={del.isPending}
           title="Delete this review run"
@@ -132,6 +135,19 @@ export function ReviewRunAccordion({
           style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform .15s", color: "var(--text-muted)" }}
         />
       </div>
+
+      {/* Outside the header, whose clicks toggle the accordion. */}
+      {confirming && (
+        <ConfirmDialog
+          title={t("deleteReview.title")}
+          message={t("deleteReview.message", { agent: review.agent_name ?? t("deleteReview.agentFallback") })}
+          confirmLabel={t("deleteReview.confirm")}
+          cancelLabel={t("deleteReview.cancel")}
+          pending={del.isPending}
+          onCancel={cancelDelete}
+          onConfirm={() => del.mutate(review.id, { onSuccess: cancelDelete })}
+        />
+      )}
 
       {open && (
         <div style={{ padding: "0 16px 16px" }}>

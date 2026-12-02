@@ -35,6 +35,12 @@ export default function SkillDetailPage() {
       selectedId={id}
       onSelect={(next) => next !== id && guard(() => router.push(skillHref(next)))}
       onCreated={(next) => guard(() => router.push(skillHref(next)))}
+      // The open skill is gone: drop its draft (nothing left to save it to) and leave.
+      onDeleted={(gone) => {
+        if (gone !== id) return;
+        edits?.reset();
+        router.replace("/skills");
+      }}
       addMode={addMode}
       onAddMode={setAddMode}
     />

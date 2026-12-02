@@ -49,6 +49,7 @@ export const s = {
   meta: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" } satisfies CSSProperties,
   source: { display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12, color: "var(--text-muted)" } satisfies CSSProperties,
   divider: { height: 1, background: "var(--border)", margin: "4px 0 2px" } satisfies CSSProperties,
+  footer: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 } satisfies CSSProperties,
   stats: { fontSize: 12, color: "var(--text-muted)" } satisfies CSSProperties,
   /** Stretches the name button's hit area over the card (the card is its containing block). */
   overlay: { position: "absolute", inset: 0, borderRadius: 10 } satisfies CSSProperties,

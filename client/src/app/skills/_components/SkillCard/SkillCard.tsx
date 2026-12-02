@@ -1,9 +1,10 @@
 /* SkillCard — one skill in the Skills sidebar: type icon, name, enabled toggle,
-   one-line description, type + source, and the linked-agents count. */
+   one-line description, type + source + version, the linked-agents
+   count and delete (the sidebar confirms it). */
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Badge, Icon, Toggle } from "@devdigest/ui";
+import { Badge, Icon, IconBtn, Toggle } from "@devdigest/ui";
 import type { Skill } from "@devdigest/shared";
 import { SkillTypeBadge } from "@/components/skills";
 import { SKILL_TYPE_COLOR, needsVetting } from "@/lib/skills";
@@ -16,6 +17,7 @@ export function SkillCard({
   active,
   onSelect,
   onToggle,
+  onDelete,
 }: {
   skill: Skill;
   /** Enabled agent links; undefined while the summary loads. */
@@ -23,6 +25,7 @@ export function SkillCard({
   active: boolean;
   onSelect: () => void;
   onToggle: (enabled: boolean) => void;
+  onDelete: () => void;
 }) {
   const t = useTranslations("skills");
   const { c, bg } = SKILL_TYPE_COLOR[skill.type];
@@ -55,6 +58,9 @@ export function SkillCard({
       </div>
       <div style={s.meta}>
         <SkillTypeBadge type={skill.type} />
+        <Badge icon="GitCommit" mono>
+          {t("detail.version", { version: skill.version })}
+        </Badge>
         <span style={s.source}>
           <SourceIcon size={12} aria-hidden />
           {t(`source.${skill.source}`)}
@@ -68,7 +74,12 @@ export function SkillCard({
         )}
       </div>
       <div style={s.divider} />
-      <div style={s.stats}>{agents === undefined ? " " : t("card.agents", { count: agents })}</div>
+      <div style={s.footer}>
+        <span style={s.stats}>{agents === undefined ? " " : t("card.agents", { count: agents })}</span>
+        <span style={s.aboveOverlay}>
+          <IconBtn icon="Trash" size={26} danger label={t("card.delete", { name: skill.name })} onClick={onDelete} />
+        </span>
+      </div>
     </div>
   );
 }

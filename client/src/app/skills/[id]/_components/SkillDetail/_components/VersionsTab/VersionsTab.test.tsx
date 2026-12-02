@@ -71,14 +71,16 @@ describe("VersionsTab", () => {
     VERSIONS[1]!.body = original;
   });
 
-  it("Restore asks first; Cancel does nothing, OK calls the restore hook", () => {
-    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+  it("Restore asks in a dialog; Cancel does nothing, Restore calls the restore hook", () => {
     renderTab();
     const btn = within(screen.getByTestId("version-2")).getByRole("button", { name: /Restore/ });
     fireEvent.click(btn);
-    expect(confirm).toHaveBeenCalledWith(expect.stringContaining("Restore v2?"));
+    expect(screen.getByRole("dialog")).toHaveTextContent("Restore v2?");
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(restore).not.toHaveBeenCalled();
     fireEvent.click(btn);
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Restore" }));
     expect(restore).toHaveBeenCalledWith(2, expect.anything());
   });
 

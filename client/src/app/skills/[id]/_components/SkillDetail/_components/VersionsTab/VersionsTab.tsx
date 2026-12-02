@@ -7,6 +7,7 @@ import React from "react";
 import { useTranslations } from "next-intl";
 import { Badge, Button, Skeleton } from "@devdigest/ui";
 import type { Skill, SkillVersion } from "@devdigest/shared";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { useRestoreSkillVersion, useSkillVersions } from "@/lib/hooks/skills";
 import { useToast } from "@/lib/toast";
 import { versionNoteLabel } from "@/lib/skills";
@@ -21,15 +22,32 @@ export function VersionsTab({ skill }: { skill: Skill }) {
   const restore = useRestoreSkillVersion(skill.id);
   const [diffOf, setDiffOf] = React.useState<SkillVersion | null>(null);
 
-  const onRestore = (v: SkillVersion) => {
-    if (!window.confirm(t("versions.restoreConfirm", { version: v.version }))) return;
+  const [restoreOf, setRestoreOf] = React.useState<SkillVersion | null>(null);
+  const cancelRestore = React.useCallback(() => setRestoreOf(null), []);
+
+  const onRestore = (v: SkillVersion) =>
     restore.mutate(v.version, {
-      onSuccess: (next) => toast.success(t("versions.restored", { from: v.version, to: next.version })),
+      onSuccess: (next) => {
+        setRestoreOf(null);
+        toast.success(t("versions.restored", { from: v.version, to: next.version }));
+      },
     });
-  };
 
   return (
     <div style={s.wrap}>
+      {restoreOf && (
+        <ConfirmDialog
+          title={t("versions.restoreTitle")}
+          message={t("versions.restoreConfirm", { version: restoreOf.version })}
+          confirmLabel={t("versions.restore")}
+          cancelLabel={t("versions.cancel")}
+          confirmKind="primary"
+          confirmIcon="History"
+          pending={restore.isPending}
+          onCancel={cancelRestore}
+          onConfirm={() => onRestore(restoreOf)}
+        />
+      )}
       {diffOf && (
         <DiffModal
           fromVersion={diffOf.version}
@@ -80,7 +98,7 @@ export function VersionsTab({ skill }: { skill: Skill }) {
                     icon="History"
                     disabled={same || restore.isPending}
                     title={same ? t("versions.sameAsCurrent") : undefined}
-                    onClick={() => onRestore(v)}
+                    onClick={() => setRestoreOf(v)}
                   >
                     {t("versions.restore")}
                   </Button>

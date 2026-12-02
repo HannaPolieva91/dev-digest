@@ -4,6 +4,8 @@
 "use client";
 
 import React from "react";
+import { useTranslations } from "next-intl";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { AppFrame, CommandPalette, ShortcutsHelp, type Crumb } from "@devdigest/ui";
 import { useGlobalShortcuts, useShellCommands, useShellContext } from "./hooks";
 
@@ -17,7 +19,8 @@ export function AppShell({ children, crumb }: { children: React.ReactNode; crumb
 
   useGlobalShortcuts({ onOpenPalette: openPalette, onOpenHelp: openHelp });
   const commands = useShellCommands();
-  const ctx = useShellContext({ onOpenCommandPalette: openPalette });
+  const { ctx, repoRemoval } = useShellContext({ onOpenCommandPalette: openPalette });
+  const t = useTranslations("shell");
 
   return (
     <>
@@ -26,6 +29,17 @@ export function AppShell({ children, crumb }: { children: React.ReactNode; crumb
       </AppFrame>
       <CommandPalette open={paletteOpen} commands={commands} onClose={closePalette} />
       <ShortcutsHelp open={helpOpen} onClose={closeHelp} />
+      {repoRemoval && (
+        <ConfirmDialog
+          title={t("removeRepo.title")}
+          message={t("removeRepo.confirm", { name: repoRemoval.name })}
+          confirmLabel={t("removeRepo.action")}
+          cancelLabel={t("removeRepo.cancel")}
+          pending={repoRemoval.pending}
+          onCancel={repoRemoval.cancel}
+          onConfirm={repoRemoval.confirm}
+        />
+      )}
     </>
   );
 }
