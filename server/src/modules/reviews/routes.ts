@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
-import { RunRequest } from '@devdigest/shared';
+import { RunRequest, SmartDiffResponse } from '@devdigest/shared';
 import type { RunEvent } from '@devdigest/shared';
 import { getContext } from '../_shared/context.js';
 import { IdParams } from '../_shared/schemas.js';
@@ -15,6 +15,7 @@ import { ReviewService } from './service.js';
  *   GET    /pulls/:id/reviews                          → persisted reviews + findings for a PR
  *   GET    /pulls/:id/intent                           → derived PR intent (202 {status:'pending'} while deriving)
  *   POST   /pulls/:id/intent/refresh                   → re-derive the intent (202)
+ *   GET    /pulls/:id/smart-diff                       → files grouped by role + finding lines (no model call)
  *   POST   /findings/:id/(accept|dismiss)              → finding actions
  */
 const FINDING_ACTIONS = ['accept', 'dismiss'] as const;
@@ -132,6 +133,16 @@ export default async function reviewsRoutes(appBase: FastifyInstance) {
     const { workspaceId } = await getContext(container, req);
     return service.reviewsForPull(workspaceId, req.params.id);
   });
+
+  // ---- Smart Diff (response validated against the contract) ----------------
+  app.get(
+    '/pulls/:id/smart-diff',
+    { schema: { params: IdParams, response: { 200: SmartDiffResponse } } },
+    async (req) => {
+      const { workspaceId } = await getContext(container, req);
+      return service.getSmartDiff(workspaceId, req.params.id);
+    },
+  );
 
   // ---- PR intent ------------------------------------------------------------
   app.get('/pulls/:id/intent', { schema: { params: IdParams } }, async (req, reply) => {

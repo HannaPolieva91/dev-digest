@@ -5,6 +5,7 @@ import type {
   PrIntentResponse,
   RunEventKind,
   RunTrace,
+  SmartDiffResponse,
 } from '@devdigest/shared';
 import { AppError, NotFoundError } from '../../platform/errors.js';
 import type { AgentRow } from '../../db/rows.js';
@@ -12,6 +13,7 @@ import { ReviewRepository } from './repository.js';
 import { type ReviewDto, type ReviewDtoFinding } from './helpers.js';
 import { ReviewRunExecutor, type Logger } from './run-executor.js';
 import { IntentService } from './intent/service.js';
+import { SmartDiffService } from './smart-diff/service.js';
 import { actOnFinding as actOnFindingImpl } from './findings.js';
 import { reviewToDto } from './helpers.js';
 
@@ -38,11 +40,14 @@ export class ReviewService {
   private executor: ReviewRunExecutor;
   /** One IntentService per app; shared with the run executor (T8). */
   readonly intents: IntentService;
+  /** Roles + finding lines per file; repository only, no model access. */
+  readonly smartDiff: SmartDiffService;
 
   constructor(private container: Container) {
     this.repo = new ReviewRepository(container.db);
     this.agents = container.agentsRepo;
     this.intents = new IntentService(container, this.repo);
+    this.smartDiff = new SmartDiffService(this.repo);
     this.executor = new ReviewRunExecutor(container, this.repo, this.agents, this.intents);
   }
 
@@ -191,6 +196,10 @@ export class ReviewService {
     return rows.map(({ review, findings }) =>
       reviewToDto(review, findings, review.agentId ? names.get(review.agentId) : null),
     );
+  }
+
+  async getSmartDiff(workspaceId: string, prId: string): Promise<SmartDiffResponse> {
+    return this.smartDiff.get(workspaceId, prId);
   }
 
   async getRunTrace(runId: string): Promise<RunTrace | undefined> {
