@@ -12,11 +12,13 @@ import { parsePatch, type Line } from "../helpers";
 import {
   buildThreads,
   keysForLine,
+  lineKey,
   partitionThreads,
   type CommentThread,
   type DiffCommentApi,
 } from "../comments";
-import { partitionFindings, topSeverity, type DiffFindingApi } from "../findings";
+import { topSeverity } from "@/lib/findings";
+import { partitionFindings, type DiffFindingApi } from "../findings";
 import { s, chevronFor } from "../styles";
 import { CodeLine } from "../CodeLine";
 import { OutdatedComments } from "../OutdatedComments";
@@ -36,7 +38,7 @@ function threadsForLine(ln: Line, matched: Map<string, CommentThread[]>): Commen
 /** Findings anchored to a parsed line: RIGHT side only (new line numbers). */
 function findingsForLine(ln: Line, matched: Map<string, FindingRecord[]>): FindingRecord[] {
   if (matched.size === 0 || ln.kind === "del" || ln.kind === "hunk" || ln.newNo == null) return [];
-  return matched.get(`RIGHT:${ln.newNo}`) ?? [];
+  return matched.get(lineKey("RIGHT", ln.newNo) as string) ?? [];
 }
 
 export function FileCard({

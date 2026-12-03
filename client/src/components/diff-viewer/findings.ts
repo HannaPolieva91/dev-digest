@@ -2,8 +2,7 @@
    the API shape the viewer needs; React bits live in CodeLine / FileCard /
    UnplacedFindings. Findings are the latest review of each agent. */
 import type { FindingRecord, FindingActionKind } from "@devdigest/shared";
-// Runtime value: import the contract file directly (the barrel breaks under Next webpack).
-import { Severity } from "@devdigest/shared/contracts/findings";
+import { lineKey } from "./comments";
 
 /** What the viewer needs to show findings and act on them. */
 export interface DiffFindingApi {
@@ -17,12 +16,7 @@ export interface DiffFindingApi {
 
 /** `RIGHT:${start_line}` — the key a finding is matched to a rendered line on. */
 export function findingLineKey(f: Pick<FindingRecord, "start_line">): string {
-  return `RIGHT:${f.start_line}`;
-}
-
-/** A finding counts toward dots / stripes / counters until it is dismissed. */
-export function isCountedFinding(f: Pick<FindingRecord, "dismissed_at">): boolean {
-  return f.dismissed_at == null;
+  return lineKey("RIGHT", f.start_line) as string; // start_line is a non-null number
 }
 
 /**
@@ -46,18 +40,4 @@ export function partitionFindings(
     }
   }
   return { matched, unplaced };
-}
-
-/** Highest severity among counted findings (CRITICAL > WARNING > SUGGESTION), or null. */
-export function topSeverity(
-  findings: Pick<FindingRecord, "severity" | "dismissed_at">[],
-): Severity | null {
-  let best: Severity | null = null;
-  for (const f of findings) {
-    if (!isCountedFinding(f)) continue;
-    const rank = Severity.options.indexOf(f.severity);
-    if (rank < 0) continue;
-    if (best === null || rank < Severity.options.indexOf(best)) best = f.severity;
-  }
-  return best;
 }

@@ -11,7 +11,7 @@
     { "cmd": ["wait", "--url", "tab=diff"], "label": "diff tab is active in the URL" },
     { "cmd": ["wait", "--text", "Files changed · 4 files"], "label": "toolbar title shows the changed-file count" },
     { "cmd": ["wait", "--text", "Core"], "label": "Smart Diff renders the Core role group" },
-    { "cmd": ["wait", "--text", "4 files"], "label": "Core group header shows its 4 files" },
+    { "cmd": ["wait", "--text", "Smart Diff · grouped by role"], "label": "toolbar subtitle confirms grouped mode" },
     { "cmd": ["find", "role", "button", "click", "--name", "Original order"], "label": "switch to Original order" },
     { "cmd": ["wait", "--text", "src/config.ts"], "label": "seeded file still renders in GitHub order" },
     { "cmd": ["find", "role", "button", "click", "--name", "Original order"], "label": "toggle back to the grouped view" },

@@ -150,6 +150,7 @@ describe("DiffTab (Smart Diff)", () => {
     const { container } = renderTab();
     await screen.findByRole("button", { name: /Core/ });
     expect(renderedPaths(container)).toEqual(["src/a.ts", "vitest.config.ts", "src/a.test.ts"]);
+    expect(screen.getByText("Smart Diff · grouped by role")).toBeInTheDocument();
 
     const toggle = screen.getByRole("button", { name: "Original order" });
     expect(toggle).toHaveAttribute("aria-pressed", "false");
@@ -157,9 +158,11 @@ describe("DiffTab (Smart Diff)", () => {
     expect(toggle).toHaveAttribute("aria-pressed", "true");
     expect(renderedPaths(container)).toEqual(PATHS);
     expect(screen.queryByRole("button", { name: /Core/ })).not.toBeInTheDocument();
+    expect(screen.queryByText("Smart Diff · grouped by role")).not.toBeInTheDocument();
 
     fireEvent.click(toggle);
     expect(await screen.findByRole("button", { name: /Core/ })).toBeInTheDocument();
+    expect(screen.getByText("Smart Diff · grouped by role")).toBeInTheDocument();
     expect(renderedPaths(container)).toEqual(["src/a.ts", "vitest.config.ts", "src/a.test.ts"]);
   });
 
@@ -195,6 +198,7 @@ describe("DiffTab (Smart Diff)", () => {
     smart = new Error("boom");
     const { container } = renderTab();
     expect(await screen.findByText("Smart Diff is unavailable — showing GitHub order.")).toBeInTheDocument();
+    expect(screen.queryByText("Smart Diff · grouped by role")).not.toBeInTheDocument();
     expect(renderedPaths(container)).toEqual(PATHS);
     expect(screen.getByRole("button", { name: "Original order" })).toBeDisabled();
   });

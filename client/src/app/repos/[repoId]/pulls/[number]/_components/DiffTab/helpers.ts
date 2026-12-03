@@ -1,6 +1,6 @@
 /* Pure helpers for the Files changed tab (Smart Diff): grouping and counting. */
 import type { FindingRecord, PrFile, ReviewRecord, SmartDiffResponse, SmartDiffRole } from "@devdigest/shared";
-import { isCountedFinding } from "@/components/diff-viewer";
+import { isCountedFinding } from "@/lib/findings";
 import { latestReviewPerAgent } from "@/lib/findings";
 
 export interface RoleGroupView {

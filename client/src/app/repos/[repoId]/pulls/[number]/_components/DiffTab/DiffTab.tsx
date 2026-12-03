@@ -80,6 +80,7 @@ export function DiffTab({ prId, filesCount, files, canComment }: DiffTabProps) {
         icon="Code"
         right={
           <div style={s.toolbar}>
+            {grouped && <span style={s.note}>{t("smartDiff.groupedByRole")}</span>}
             {reviews !== undefined && !reviewRun && (
               <span style={s.note}>{t("smartDiff.reviewNotRun")}</span>
             )}
