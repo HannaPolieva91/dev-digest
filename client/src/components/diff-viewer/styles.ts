@@ -64,6 +64,33 @@ export const s = {
     color: "var(--text-primary)",
     paddingRight: 12,
   } satisfies CSSProperties,
+  fileDot: { width: 8, height: 8, borderRadius: "50%", flexShrink: 0 } satisfies CSSProperties,
+  sevLabel: {
+    marginLeft: "auto",
+    paddingRight: 12,
+    fontSize: 10.5,
+    fontWeight: 700,
+    textTransform: "uppercase",
+    letterSpacing: "0.06em",
+    flexShrink: 0,
+    userSelect: "none",
+  } satisfies CSSProperties,
+  findingRail: { margin: "6px 14px 8px 58px", display: "flex", flexDirection: "column", gap: 8 } satisfies CSSProperties,
+  unplacedWrap: {
+    borderTop: "1px solid var(--border)",
+    margin: "4px 14px 4px 58px",
+    paddingTop: 10,
+    display: "flex",
+    flexDirection: "column",
+    gap: 8,
+  } satisfies CSSProperties,
+  unplacedTitle: {
+    fontSize: 11,
+    fontWeight: 700,
+    textTransform: "uppercase",
+    letterSpacing: "0.06em",
+    color: "var(--text-muted)",
+  } satisfies CSSProperties,
 } as const;
 
 /** Chevron rotates 90deg when the file card is open. */
@@ -76,9 +103,11 @@ export function chevronFor(open: boolean): CSSProperties {
 }
 
 /** Row background per line kind (add/del tinted, others transparent). */
-export function lineRowFor(kind: Line["kind"]): CSSProperties {
+export function lineRowFor(kind: Line["kind"], stripeColor?: string | null): CSSProperties {
   const background = kind === "add" ? "var(--code-add)" : kind === "del" ? "var(--code-del)" : "transparent";
-  return { display: "flex", alignItems: "stretch", fontSize: 13, lineHeight: "20px", background };
+  const row: CSSProperties = { display: "flex", alignItems: "stretch", fontSize: 13, lineHeight: "20px", background };
+  // 3 px left stripe for a line with counted findings (inset shadow: no layout shift).
+  return stripeColor ? { ...row, boxShadow: `inset 3px 0 0 ${stripeColor}` } : row;
 }
 
 /** Gutter sign colour per line kind. */

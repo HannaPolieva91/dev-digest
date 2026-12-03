@@ -17,7 +17,8 @@ vi.mock("../api", () => ({
 }));
 vi.mock("../toast", () => ({ notify: vi.fn() }));
 
-import { useDeleteReview, useDeleteRun, useRunReview, useRunSettled } from "./reviews";
+import { api } from "../api";
+import { useDeleteReview, useDeleteRun, useRunReview, useRunSettled, useSettleWhenRunsDrain } from "./reviews";
 
 let qc: QueryClient;
 let spy: { mock: { calls: unknown[][] } };
@@ -65,5 +66,31 @@ describe("pulls list invalidation", () => {
     act(() => result.current());
     expect(qc.getQueryState(["pulls", "repo-1"])?.isInvalidated).toBe(true);
     expect(qc.getQueryState(["pull", "pr-1"])?.isInvalidated).toBe(false);
+  });
+});
+
+describe("useSettleWhenRunsDrain", () => {
+  const RUN = { run_id: "run-1", agent_id: "a", agent_name: "Agent", ran_at: null };
+
+  it("settles once when the active-run list goes from non-empty to empty", async () => {
+    vi.mocked(api.get).mockResolvedValueOnce([RUN]).mockResolvedValue([]);
+    renderHook(() => useSettleWhenRunsDrain("pr-1"), { wrapper });
+    await waitFor(() => expect(qc.getQueryData(["pr-active-runs", "pr-1"])).toHaveLength(1));
+    expect(invalidatedKeys()).not.toContainEqual(["reviews", "pr-1"]);
+
+    act(() => {
+      qc.setQueryData(["pr-active-runs", "pr-1"], []);
+    });
+    await waitFor(() => expect(invalidatedKeys()).toContainEqual(["reviews", "pr-1"]));
+    expect(invalidatedKeys()).toContainEqual(["pulls"]);
+    vi.mocked(api.get).mockReset();
+  });
+
+  it("does not settle on first load with an empty list", async () => {
+    vi.mocked(api.get).mockResolvedValue([]);
+    renderHook(() => useSettleWhenRunsDrain("pr-1"), { wrapper });
+    await waitFor(() => expect(qc.getQueryData(["pr-active-runs", "pr-1"])).toEqual([]));
+    expect(invalidatedKeys()).not.toContainEqual(["reviews", "pr-1"]);
+    vi.mocked(api.get).mockReset();
   });
 });

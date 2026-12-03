@@ -3,6 +3,11 @@
 "use client";
 
 import React from "react";
+import { useTranslations } from "next-intl";
+import { SEV } from "@devdigest/ui";
+import type { FindingRecord } from "@devdigest/shared";
+import { FindingCard } from "@/components/finding-card";
+import { topSeverity, type DiffFindingApi } from "../findings";
 import { commentTargetFor, type CommentThread, type DiffCommentApi, cs } from "../comments";
 import { type Line } from "../helpers";
 import { s, lineRowFor, lineSignFor } from "../styles";
@@ -14,12 +19,17 @@ export function CodeLine({
   path,
   threads,
   commenting,
+  lineFindings,
+  findingApi,
 }: {
   ln: Line;
   path: string;
   threads: CommentThread[];
   commenting?: DiffCommentApi;
+  lineFindings?: FindingRecord[];
+  findingApi?: DiffFindingApi;
 }) {
+  const t = useTranslations("shell");
   const [hover, setHover] = React.useState(false);
   const [composing, setComposing] = React.useState(false);
 
@@ -33,6 +43,7 @@ export function CodeLine({
 
   const sign = ln.kind === "add" ? "+" : ln.kind === "del" ? "−" : "";
   const target = commenting?.canComment ? commentTargetFor(ln) : null;
+  const stripeSeverity = lineFindings ? topSeverity(lineFindings) : null;
   const showAdd = hover && !!target && !composing;
 
   return (
@@ -41,7 +52,7 @@ export function CodeLine({
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
     >
-      <div style={lineRowFor(ln.kind)}>
+      <div style={lineRowFor(ln.kind, stripeSeverity ? SEV[stripeSeverity].c : null)}>
         <span className="mono tnum" style={{ ...s.lineNo, position: "relative" }}>
           {showAdd && target && (
             <button
@@ -62,7 +73,26 @@ export function CodeLine({
         <span className="mono" style={s.lineText}>
           {ln.text || " "}
         </span>
+        {stripeSeverity && (
+          <span style={{ ...s.sevLabel, color: SEV[stripeSeverity].c }}>
+            {t(`diffViewer.severityTag.${stripeSeverity}`)}
+          </span>
+        )}
       </div>
+
+      {findingApi && findingApi.showFindings && lineFindings && lineFindings.length > 0 && (
+        <div style={s.findingRail}>
+          {lineFindings.map((f) => (
+            <FindingCard
+              key={f.id}
+              f={f}
+              defaultExpanded
+              pending={findingApi.pending}
+              onAction={(action) => findingApi.onAction(f.id, action)}
+            />
+          ))}
+        </div>
+      )}
 
       {commenting &&
         commenting.showComments &&

@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 import { Toggle, EmptyState, Icon, SEV } from "@devdigest/ui";
 import type { FindingRecord } from "@devdigest/shared";
 import { Severity } from "@devdigest/shared/contracts/findings"; // runtime value — see helpers.ts
-import { FindingCard } from "../FindingCard";
+import { FindingCard } from "@/components/finding-card";
 import { useFindingAction } from "../../../../../../../lib/hooks/reviews";
 import { KEY_TO_ACTION } from "./constants";
 import { countBySeverity, filterBySeverity, visibleFindings } from "./helpers";

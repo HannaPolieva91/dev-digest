@@ -13,6 +13,7 @@ import type {
   ReviewRunResponse,
   RunEvent,
   RunSummary,
+  SmartDiffResponse,
 } from "@devdigest/shared";
 
 /**
@@ -78,6 +79,30 @@ export function usePrReviews(prId: string | null | undefined) {
     queryFn: () => api.get<ReviewRecord[]>(`/pulls/${prId}/reviews`),
     enabled: !!prId,
   });
+}
+
+// ---- Smart Diff (files grouped by role, server-side classification) ----
+/** Roles + group order for the Files changed tab. No model call; cheap read. */
+export function useSmartDiff(prId: string | null | undefined) {
+  return useQuery({
+    queryKey: ["smart-diff", prId],
+    queryFn: () => api.get<SmartDiffResponse>(`/pulls/${prId}/smart-diff`),
+    enabled: !!prId,
+  });
+}
+
+/** Settles (refreshes reviews, runs, PR list) once each time the PR's active-run
+   list goes from non-empty to empty — keeps tabs that don't mount RunStatus fresh. */
+export function useSettleWhenRunsDrain(prId: string | null | undefined) {
+  const { data } = usePrActiveRuns(prId);
+  const settle = useRunSettled(prId);
+  const previous = React.useRef(0);
+  const count = data?.length;
+  React.useEffect(() => {
+    if (count === undefined) return;
+    if (previous.current > 0 && count === 0) settle();
+    previous.current = count;
+  }, [count, settle]);
 }
 
 /** Delete one run from the PR's run history (+ its trace). */
