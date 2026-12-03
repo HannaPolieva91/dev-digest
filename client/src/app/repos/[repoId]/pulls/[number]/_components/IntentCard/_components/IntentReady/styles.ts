@@ -1,0 +1,46 @@
+import type { CSSProperties } from "react";
+
+export const s = {
+  top: { display: "flex", alignItems: "flex-start", gap: 12 } satisfies CSSProperties,
+  quote: {
+    flex: 1,
+    margin: 0,
+    paddingLeft: 12,
+    borderLeft: "3px solid var(--accent)",
+    fontSize: 14,
+    lineHeight: 1.55,
+    color: "var(--text-primary)",
+  } satisfies CSSProperties,
+  columns: { display: "flex", gap: 24, flexWrap: "wrap" } satisfies CSSProperties,
+  column: { flex: "1 1 240px", minWidth: 0 } satisfies CSSProperties,
+  colTitle: {
+    fontSize: 11,
+    fontWeight: 700,
+    letterSpacing: "0.07em",
+    textTransform: "uppercase",
+    color: "var(--text-muted)",
+    marginBottom: 6,
+  } satisfies CSSProperties,
+  list: {
+    margin: 0,
+    paddingLeft: 18,
+    fontSize: 13,
+    lineHeight: 1.5,
+    color: "var(--text-secondary)",
+  } satisfies CSSProperties,
+  note: { fontSize: 12, color: "var(--text-muted)" } satisfies CSSProperties,
+  summary: { fontSize: 12, color: "var(--text-muted)", cursor: "pointer" } satisfies CSSProperties,
+  sources: { listStyle: "none", margin: "8px 0 0", padding: 0, display: "flex", flexDirection: "column", gap: 4 } satisfies CSSProperties,
+  source: { display: "flex", gap: 10, alignItems: "baseline", fontSize: 12, color: "var(--text-secondary)" } satisfies CSSProperties,
+  sourceKind: { color: "var(--text-muted)", minWidth: 80 } satisfies CSSProperties,
+  sourceRef: { wordBreak: "break-all" } satisfies CSSProperties,
+  sourceMeta: { marginLeft: "auto", color: "var(--text-muted)", whiteSpace: "nowrap" } satisfies CSSProperties,
+  srOnly: {
+    position: "absolute",
+    width: 1,
+    height: 1,
+    overflow: "hidden",
+    clip: "rect(0 0 0 0)",
+    whiteSpace: "nowrap",
+  } satisfies CSSProperties,
+} as const;

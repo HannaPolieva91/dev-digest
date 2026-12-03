@@ -57,8 +57,21 @@ export const ReviewRunResponse = z.object({
 export type ReviewRunResponse = z.infer<typeof ReviewRunResponse>;
 
 /** Intent persisted for a PR (the Intent plus the pr_id it scopes). */
-export const PrIntentRecord = Intent.extend({ pr_id: z.string() });
+export const PrIntentRecord = Intent.extend({
+  pr_id: z.string(),
+  model: z.string().nullish(),
+  cost_usd: z.number().nullish(),
+  updated_at: z.string().nullish(),
+  refreshing: z.boolean().optional(),
+});
 export type PrIntentRecord = z.infer<typeof PrIntentRecord>;
+
+/** 202 body of GET /pulls/:id/intent (no row yet) and POST /pulls/:id/intent/refresh. */
+export const IntentPending = z.object({ status: z.literal('pending') });
+export type IntentPending = z.infer<typeof IntentPending>;
+
+export const PrIntentResponse = z.union([PrIntentRecord, IntentPending]);
+export type PrIntentResponse = z.infer<typeof PrIntentResponse>;
 
 /** Smart-diff response for a PR (the SmartDiff). */
 export const SmartDiffResponse = SmartDiff;

@@ -1,0 +1,36 @@
+{
+  "title": "Intent",
+  "pending": "Deriving intent…",
+  "unavailable": "Intent could not be derived.",
+  "retry": "Retry",
+  "refresh": "Re-derive intent",
+  "inScope": "In scope",
+  "outOfScope": "Out of scope",
+  "inferred": "Inferred from the code changes; the author did not state it.",
+  "confidence": {
+    "high": "High confidence",
+    "medium": "Medium confidence",
+    "low": "Low confidence"
+  },
+  "sources": {
+    "title": "Sources ({count})",
+    "tokens": "{count} tokens",
+    "kind": {
+      "title": "Title",
+      "body": "Description",
+      "issue": "Issue",
+      "doc": "Document",
+      "url": "Link",
+      "branch": "Branch",
+      "commits": "Commits",
+      "files": "Files"
+    },
+    "status": {
+      "used": "used",
+      "truncated": "truncated",
+      "stale": "read from default branch",
+      "missing": "not found",
+      "unresolved": "unresolved"
+    }
+  }
+}

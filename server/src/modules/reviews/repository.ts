@@ -21,6 +21,8 @@ export type ReviewRow = typeof t.reviews.$inferSelect;
 import * as reviewRepo from './repository/review.repo.js';
 import * as runRepo from './repository/run.repo.js';
 import * as pullRepo from './repository/pull.repo.js';
+export type { IntentMeta, StoredIntent } from './repository/pull.repo.js';
+import type { IntentMeta, StoredIntent } from './repository/pull.repo.js';
 
 export class ReviewRepository {
   constructor(private db: Db) {}
@@ -127,12 +129,19 @@ export class ReviewRepository {
 
   // ---- intent -------------------------------------------------------------
 
-  upsertIntent(prId: string, intent: Intent): Promise<void> {
-    return pullRepo.upsertIntent(this.db, prId, intent);
+  /** Store a derived intent plus its metadata (sets updated_at = now()). */
+  upsertIntent(prId: string, intent: Intent, meta: IntentMeta): Promise<void> {
+    return pullRepo.upsertIntent(this.db, prId, intent, meta);
   }
 
-  getIntent(prId: string): Promise<Intent | undefined> {
-    return pullRepo.getIntent(this.db, prId);
+  /** Stored intent for a PR; undefined when the PR is not in this workspace. */
+  getIntent(workspaceId: string, prId: string): Promise<StoredIntent | undefined> {
+    return pullRepo.getIntent(this.db, workspaceId, prId);
+  }
+
+  /** PR commit messages, oldest first. */
+  getPrCommits(prId: string): Promise<{ message: string }[]> {
+    return pullRepo.getPrCommits(this.db, prId);
   }
 
   // ---- observability: agent_runs + run_traces ----------------------------

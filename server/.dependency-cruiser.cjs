@@ -16,7 +16,9 @@ module.exports = {
       name: 'services-no-concrete-infrastructure',
       comment: 'Services depend on interfaces injected by the container.',
       severity: 'error',
-      from: { path: '^src/modules/[^/]+/(service|run-executor)\\.ts$' },
+      // Second path: nested services such as modules/reviews/intent/service.ts (one level deep;
+      // a single `(…/)*` pattern is rejected by dependency-cruiser as an unsafe regex).
+      from: { path: ['^src/modules/[^/]+/(service|run-executor)\\.ts$', '^src/modules/[^/]+/[^/]+/service\\.ts$'] },
       to: { path: ['^src/adapters/', '^src/db/', 'node_modules/(drizzle-orm|@octokit|simple-git|openai|@anthropic-ai)'] },
     },
     {

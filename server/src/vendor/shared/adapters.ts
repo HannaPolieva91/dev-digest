@@ -224,6 +224,13 @@ export interface GitClient {
   blame(repo: RepoRef, path: string): Promise<BlameLine[]>;
   log(repo: RepoRef, path?: string): Promise<GitCommit[]>;
   readFile(repo: RepoRef, path: string): Promise<string>;
+  /**
+   * File contents at a commit (`git cat-file blob <ref>:<path>`), independent of the
+   * working tree. `ref` must be a hex sha (7–40 chars); `path` repo-relative.
+   * Throws when the commit/path is not available locally, the path is unsafe, or the
+   * blob exceeds 1 MB.
+   */
+  readFileAt(repo: RepoRef, ref: string, path: string): Promise<string>;
   clonePathFor(repo: RepoRef): string;
 }
 

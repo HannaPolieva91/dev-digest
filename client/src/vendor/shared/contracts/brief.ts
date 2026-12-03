@@ -6,10 +6,40 @@ import { z } from 'zod';
  */
 
 // ---- Intent ----
+export const IntentConfidence = z.enum(['high', 'medium', 'low']);
+export type IntentConfidence = z.infer<typeof IntentConfidence>;
+
+export const IntentSourceKind = z.enum([
+  'title',
+  'body',
+  'issue',
+  'doc',
+  'url',
+  'branch',
+  'commits',
+  'files',
+]);
+export type IntentSourceKind = z.infer<typeof IntentSourceKind>;
+
+// 'stale' = doc read from the clone's working tree because the PR head was unavailable
+export const IntentSourceStatus = z.enum(['used', 'truncated', 'stale', 'missing', 'unresolved']);
+export type IntentSourceStatus = z.infer<typeof IntentSourceStatus>;
+
+export const IntentSource = z.object({
+  kind: IntentSourceKind,
+  ref: z.string(), // '#12', 'docs/plans/x.md', 'https://host/path' (no query), 'title'
+  status: IntentSourceStatus,
+  tokens: z.number().int().nonnegative().nullish(),
+});
+export type IntentSource = z.infer<typeof IntentSource>;
+
 export const Intent = z.object({
   intent: z.string(),
   in_scope: z.array(z.string()),
   out_of_scope: z.array(z.string()),
+  confidence: IntentConfidence.optional(),
+  inferred: z.boolean().optional(),
+  sources: z.array(IntentSource).optional(),
 });
 export type Intent = z.infer<typeof Intent>;
 

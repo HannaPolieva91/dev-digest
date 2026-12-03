@@ -243,6 +243,8 @@ export class MockGitHubClient implements GitHubClient {
 export interface MockGitOptions {
   diff?: string;
   files?: Record<string, string>;
+  /** File contents per commit (ref → path → content) for `readFileAt`. */
+  filesAt?: Record<string, Record<string, string>>;
   /** Name-only diff result (drives the incremental indexer's "changed files since X" path). */
   diffNameOnly?: string[];
   /** Override `currentHead()` so tests can simulate "sha unchanged since last index". */
@@ -292,6 +294,11 @@ export class MockGitClient implements GitClient {
   }
   async readFile(_repo: RepoRef, path: string): Promise<string> {
     return this.opts.files?.[path] ?? '';
+  }
+  async readFileAt(_repo: RepoRef, ref: string, path: string): Promise<string> {
+    const content = this.opts.filesAt?.[ref]?.[path];
+    if (content === undefined) throw new Error(`File not available at ${ref.slice(0, 12)}: ${path}`);
+    return content;
   }
 }
 

@@ -13,6 +13,8 @@ import { ReviewService } from './service.js';
  *   GET    /runs/:id/events                            → SSE stream of RunEvent (replay-first)
  *   GET    /runs/:id/trace                             → the single-document RunTrace
  *   GET    /pulls/:id/reviews                          → persisted reviews + findings for a PR
+ *   GET    /pulls/:id/intent                           → derived PR intent (202 {status:'pending'} while deriving)
+ *   POST   /pulls/:id/intent/refresh                   → re-derive the intent (202)
  *   POST   /findings/:id/(accept|dismiss)              → finding actions
  */
 const FINDING_ACTIONS = ['accept', 'dismiss'] as const;
@@ -130,6 +132,25 @@ export default async function reviewsRoutes(appBase: FastifyInstance) {
     const { workspaceId } = await getContext(container, req);
     return service.reviewsForPull(workspaceId, req.params.id);
   });
+
+  // ---- PR intent ------------------------------------------------------------
+  app.get('/pulls/:id/intent', { schema: { params: IdParams } }, async (req, reply) => {
+    const { workspaceId } = await getContext(container, req);
+    const result = await service.getIntent(workspaceId, req.params.id, req.log);
+    if ('status' in result) reply.code(202);
+    return result;
+  });
+
+  app.post(
+    '/pulls/:id/intent/refresh',
+    { schema: { params: IdParams }, config: { rateLimit: { max: 10, timeWindow: '1 minute' } } },
+    async (req, reply) => {
+      const { workspaceId } = await getContext(container, req);
+      const result = await service.refreshIntent(workspaceId, req.params.id, req.log);
+      reply.code(202);
+      return result;
+    },
+  );
 
   // ---- Delete a whole review run (one agent's pass) + its findings --------
   app.delete('/reviews/:id', { schema: { params: IdParams } }, async (req) => {

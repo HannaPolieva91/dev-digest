@@ -1,7 +1,7 @@
 import { type IconName } from "../icons";
 
 export type Severity = "CRITICAL" | "WARNING" | "SUGGESTION" | "INFO";
-export type Category = "bug" | "security" | "perf" | "style" | "test";
+export type Category = "bug" | "security" | "perf" | "style" | "test" | "scope";
 
 export const SEV: Record<
   Severity,
@@ -19,6 +19,7 @@ export const CAT: Record<Category, { icon: IconName; label: string }> = {
   perf: { icon: "Zap", label: "perf" },
   style: { icon: "Code", label: "style" },
   test: { icon: "FlaskConical", label: "test" },
+  scope: { icon: "Target", label: "scope" },
 };
 
 export interface ButtonProps
