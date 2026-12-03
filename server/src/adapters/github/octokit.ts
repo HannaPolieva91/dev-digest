@@ -13,6 +13,7 @@ import type {
   IssueMeta,
 } from '@devdigest/shared';
 import { withRetry, withTimeout } from '../../platform/resilience.js';
+import { ISSUE_CLOSE_KEYWORD_PATTERN } from '../../modules/reviews/intent/constants.js';
 
 const TIMEOUT = 30_000;
 
@@ -21,6 +22,9 @@ function mapStatus(state: string, merged: boolean | undefined): PrStatus {
   if (state === 'closed') return 'closed';
   return 'open';
 }
+
+/** Closing keyword + `#N` (the only form that links an issue); no backtracking tails. */
+export const LINKED_ISSUE_RE = new RegExp(`\\b(?:${ISSUE_CLOSE_KEYWORD_PATTERN}):?\\s+#(\\d{1,9})\\b`, 'i');
 
 /**
  * GitHubClient over Octokit REST — thin. PAT auth (fine-grained).
@@ -125,7 +129,7 @@ export class OctokitGitHubClient implements GitHubClient {
 
   /** linked issue via regex on PR body (#123 / closes #123). */
   private async resolveLinkedIssue(repo: RepoRef, body: string): Promise<IssueMeta | undefined> {
-    const m = body.match(/(?:closes|fixes|resolves)?\s*#(\d+)/i);
+    const m = body.match(LINKED_ISSUE_RE);
     if (!m?.[1]) return undefined;
     try {
       return await this.getIssue(repo, Number(m[1]));

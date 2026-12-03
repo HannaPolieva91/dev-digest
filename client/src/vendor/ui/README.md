@@ -45,7 +45,7 @@ Severity/category semantics are centralized in `primitives/tokens.ts`:
 
 - `SEV[severity]` → `{ c, bg, icon, label }` for `CRITICAL | WARNING | SUGGESTION | INFO`
   (maps to `--crit`/`--crit-bg`, `--warn`/`--warn-bg`, `--sugg`/`--sugg-bg`, `--info`/`--info-bg`).
-- `CAT[category]` → `{ icon, label }` for `bug | security | perf | style | test`.
+- `CAT[category]` → `{ icon, label }` for `bug | security | perf | style | test | scope`.
 
 Use `SeverityBadge` / `CategoryTag` rather than reading the maps directly when
 you just need the rendered chip.

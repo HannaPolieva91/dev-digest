@@ -19,6 +19,19 @@ import { parseUnifiedDiff } from './diff-parser.js';
  */
 const RESYNC_FETCH_DEPTH = 50;
 
+/** Max blob size `readFileAt` will read (bytes). */
+const MAX_BLOB_BYTES = 1_000_000;
+const MAX_REPO_PATH_LEN = 300;
+const HEX_REF_RE = /^[0-9a-f]{7,40}$/i;
+
+/** True when `path` is a safe repo-relative path for `<ref>:<path>` lookups. */
+function isSafeRepoPath(path: string): boolean {
+  if (path.length === 0 || path.length > MAX_REPO_PATH_LEN) return false;
+  if (path.startsWith('/') || path.startsWith('-')) return false;
+  if (path.includes('\\') || path.includes('\0')) return false;
+  return !path.split('/').includes('..');
+}
+
 /** Only origin whose clones/fetches ever receive the GitHub token. */
 const GITHUB_ORIGIN = 'https://github.com/';
 
@@ -207,7 +220,7 @@ export class SimpleGitClient implements GitClient {
     // Fetch the PR head ref into a local ref (GitHub exposes pull/<n>/head).
     const dest = this.clonePathFor(repo);
     await this.scrubRemote(dest, repo);
-    await (await this.netGit(dest)).fetch(['origin', `pull/${n}/head:pr-${n}`]);
+    await (await this.netGit(dest)).fetch(['origin', `+pull/${n}/head:pr-${n}`]);
   }
 
   async sync(repo: RepoRef, branch: string): Promise<{ head: string }> {
@@ -273,6 +286,27 @@ export class SimpleGitClient implements GitClient {
       throw new Error(`Path escapes the repository checkout: ${path}`);
     }
     return readFile(target, 'utf8');
+  }
+
+  async readFileAt(repo: RepoRef, ref: string, path: string): Promise<string> {
+    // Validate before spawning git: the ref is hex only and the path can't start
+    // with `-` or climb out, so neither can be read as an option or traversal.
+    const short = ref.slice(0, 12);
+    if (!HEX_REF_RE.test(ref) || !isSafeRepoPath(path)) {
+      throw new Error(`File not available at ${short}: ${path.slice(0, MAX_REPO_PATH_LEN)}`);
+    }
+    // `cat-file` (not `show`) never runs textconv/filter drivers an untrusted
+    // clone's .gitattributes could configure. Local object db only, no network.
+    const g = this.git(repo);
+    const spec = `${ref}:${path}`;
+    try {
+      const size = Number.parseInt((await g.raw(['cat-file', '-s', spec])).trim(), 10);
+      if (!Number.isFinite(size) || size > MAX_BLOB_BYTES) throw new Error('blob too large');
+      return await g.raw(['cat-file', 'blob', spec]);
+    } catch {
+      // Deliberately drop git's stderr: it can echo paths/remotes.
+      throw new Error(`File not available at ${short}: ${path}`);
+    }
   }
 }
 

@@ -178,6 +178,23 @@ export async function seed(db: Db): Promise<{ workspaceId: string; userId: strin
     ]);
   }
 
+  // ---- PR #482 intent (demo derivation result; no input hash, so it is never a cache hit) ----
+  await db
+    .insert(t.prIntent)
+    .values({
+      prId: pr!.id,
+      intent: 'Protect public API endpoints from abuse with per-client rate limiting.',
+      inScope: ['Token-bucket rate limiter middleware', 'Apply the limiter to public routes'],
+      outOfScope: ['Limits for authenticated routes'],
+      confidence: 'medium',
+      inferred: false,
+      sources: [
+        { kind: 'title', ref: 'title', status: 'used' },
+        { kind: 'body', ref: 'body', status: 'used' },
+      ],
+    })
+    .onConflictDoNothing();
+
   // ---- built-in agents (the three starter presets) ----
   // Prompt bodies live in ./seed-prompts.ts (mirrored in docs/agent-prompts/*.md).
   const seedAgents: Array<typeof t.agents.$inferInsert> = [

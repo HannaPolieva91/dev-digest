@@ -37,6 +37,8 @@ extra slots are omitted, so `assemblePrompt` simply leaves those sections out.
 ## Public API
 
 Exported from `src/index.ts`: `assemblePrompt` / `wrapUntrusted` (prompt),
+`buildIntentPrompt` / `formatIntentBlock` / `IntentResult` / `INTENT_PROMPT_VERSION`
+(PR intent; `ReviewInput.intent` fills the `## PR intent` slot after the PR description),
 `groundFindings` / `groundingSummary` (grounding), `toJsonSchema` / `extractJson`
 / `parseWithRepair` (structured output), plus the `run` entrypoint and
 `reduce`. Contracts (`Review`, `Finding`, `Verdict`, …) come from

@@ -40,6 +40,7 @@ delimiter-wrapped (`prompt.ts:104-122`):
 ```
 <task line, e.g. "Review PR #7 '…'">
 ## PR description        (untrusted, author-controlled, truncated to 4000 chars)
+## PR intent (untrusted, derived)  (derived scope: intent, in/out of scope, confidence)
 ## Skills / rules        (the agent's enabled skills, in Skills-tab order,
                          each in its own <skill name="…"> block — trusted)
 ## Relevant memory       (curated memory items)

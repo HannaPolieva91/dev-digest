@@ -1,10 +1,17 @@
 import type { Container } from '../../platform/container.js';
-import type { FindingActionKind, RunEventKind, RunTrace } from '@devdigest/shared';
+import type {
+  FindingActionKind,
+  IntentPending,
+  PrIntentResponse,
+  RunEventKind,
+  RunTrace,
+} from '@devdigest/shared';
 import { AppError, NotFoundError } from '../../platform/errors.js';
 import type { AgentRow } from '../../db/rows.js';
 import { ReviewRepository } from './repository.js';
 import { type ReviewDto, type ReviewDtoFinding } from './helpers.js';
 import { ReviewRunExecutor, type Logger } from './run-executor.js';
+import { IntentService } from './intent/service.js';
 import { actOnFinding as actOnFindingImpl } from './findings.js';
 import { reviewToDto } from './helpers.js';
 
@@ -29,11 +36,14 @@ export class ReviewService {
   private repo: ReviewRepository;
   private agents: Container['agentsRepo'];
   private executor: ReviewRunExecutor;
+  /** One IntentService per app; shared with the run executor (T8). */
+  readonly intents: IntentService;
 
   constructor(private container: Container) {
     this.repo = new ReviewRepository(container.db);
     this.agents = container.agentsRepo;
-    this.executor = new ReviewRunExecutor(container, this.repo, this.agents);
+    this.intents = new IntentService(container, this.repo);
+    this.executor = new ReviewRunExecutor(container, this.repo, this.agents, this.intents);
   }
 
   // ===========================================================================
@@ -54,6 +64,16 @@ export class ReviewService {
       return [agent];
     }
     throw new AppError('invalid_run_request', 'Provide agentId or all:true', 400);
+  }
+
+  /** PR intent: the stored record, or pending while it is derived. */
+  async getIntent(workspaceId: string, prId: string, logger?: Logger): Promise<PrIntentResponse> {
+    return this.intents.get(workspaceId, prId, logger);
+  }
+
+  /** Force a fresh intent derivation. */
+  async refreshIntent(workspaceId: string, prId: string, logger?: Logger): Promise<IntentPending> {
+    return this.intents.refresh(workspaceId, prId, logger);
   }
 
   /** Delete a whole review run (one agent's pass) + its findings (cascade). */

@@ -21,6 +21,16 @@ export {
   type AssembledPrompt,
 } from './prompt.js';
 
+// PR intent: prompt, strict output schema, `## PR intent` block rendering.
+export {
+  INTENT_PROMPT_VERSION,
+  IntentResult,
+  buildIntentPrompt,
+  formatIntentBlock,
+  type IntentPromptSource,
+  type IntentPromptInput,
+} from './intent.js';
+
 // Citation grounding — the mandatory mechanical gate for diff findings.
 export { groundFindings, groundingSummary, type GroundingResult } from './grounding.js';
 
