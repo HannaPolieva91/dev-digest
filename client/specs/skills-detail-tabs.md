@@ -55,14 +55,16 @@ mock data.
 ```
 [icon] pr-quality-rubric                         (●  )   ← enabled toggle
 Rubric for evaluating overall PR quality …                ← description, 1 line, ellipsis
-[rubric] ✎ Manual                                         ← type badge + source (icon + label)
+[rubric] ✎ Manual                                         ← type badge + source (icon + label) + version `vN`
 ─────────────────────────────────────────────
-3 agents · 74% accept                                     ← stats row (P2)
+3 agents · 74% accept                                     ← stats row (P2) + delete button on the right
 ```
 - The icon is `Sparkles` on the type color background (`SKILL_TYPE_COLOR`).
 - Source icons: Manual → `Edit`, Extracted → `Wrench`, Community → `Globe`,
   Imported (file/URL) → `Upload`. The "needs vetting" badge stays for imported,
   never-enabled skills.
+- Delete asks in an in-app dialog (not `window.confirm`). Deleting the open skill returns
+  to `/skills`.
 - A disabled skill renders dimmed (name and description muted), as on `phantom-api-gate`.
 - Stats row: P1 shows only `N agents`. P2 adds accept rate (no pull frequency). Accept is green when
   ≥ 60%, amber at 40–59%, red below 40% (agent cards in the agents screen use the same scale).
@@ -113,7 +115,7 @@ Rubric for evaluating overall PR quality …                ← description, 1 l
   **Diff** + **Restore**.
 - **Diff** opens a modal with a line diff between that version and the current body
   (added lines `--code-add`, removed `--code-del`).
-- **Restore** asks for confirmation, then saves that body as a NEW version with the note
+- **Restore** asks for confirmation (in-app dialog), then saves that body as a NEW version with the note
   "Restored from vN". History is never rewritten.
 
 ## Data, API and contracts

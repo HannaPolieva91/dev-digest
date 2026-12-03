@@ -17,9 +17,20 @@ interface ShellContextOptions {
 /**
  * Assembles the `ShellContext` consumed by AppFrame: active nav key, the repo
  * list/active repo (mapped to the shell shape), theme, PR count, and the repo
- * selection / add / removal actions.
+ * selection / add / removal actions. Removal waits for `repoRemoval.confirm`.
  */
-export function useShellContext({ onOpenCommandPalette }: ShellContextOptions): ShellContext {
+export interface RepoRemoval {
+  name: string;
+  pending: boolean;
+  confirm: () => void;
+  cancel: () => void;
+}
+
+export function useShellContext({ onOpenCommandPalette }: ShellContextOptions): {
+  ctx: ShellContext;
+  /** Set while the user is asked to confirm removing a repository. */
+  repoRemoval: RepoRemoval | null;
+} {
   const t = useTranslations("shell");
   const pathname = usePathname() ?? "/";
   const router = useRouter();
@@ -38,26 +49,29 @@ export function useShellContext({ onOpenCommandPalette }: ShellContextOptions): 
 
   const onAddRepo = React.useCallback(() => router.push("/onboarding"), [router]);
 
-  const onRemoveRepo = React.useCallback(
-    (id: string) => {
-      const target = repos.find((r) => r.id === id);
-      const ok = window.confirm(
-        t("removeRepo.confirm", { name: target?.full_name ?? t("removeRepo.fallbackName") }),
-      );
-      if (!ok) return;
-      deleteRepo.mutate(id, {
-        onSuccess: () => {
-          if (repoId === id) {
-            const next = repos.find((r) => r.id !== id);
-            router.push(next ? `/repos/${next.id}/pulls` : "/onboarding");
-          }
-        },
-      });
-    },
-    [repos, repoId, t, deleteRepo, router],
-  );
+  const [removingId, setRemovingId] = React.useState<string | null>(null);
+  const onRemoveRepo = React.useCallback((id: string) => setRemovingId(id), []);
+  const cancelRemoval = React.useCallback(() => setRemovingId(null), []);
+  const confirmRemoval = (id: string) =>
+    deleteRepo.mutate(id, {
+      onSuccess: () => {
+        setRemovingId(null);
+        if (repoId === id) {
+          const next = repos.find((r) => r.id !== id);
+          router.push(next ? `/repos/${next.id}/pulls` : "/onboarding");
+        }
+      },
+    });
+  const repoRemoval: RepoRemoval | null = removingId
+    ? {
+        name: repos.find((r) => r.id === removingId)?.full_name ?? t("removeRepo.fallbackName"),
+        pending: deleteRepo.isPending,
+        confirm: () => confirmRemoval(removingId),
+        cancel: cancelRemoval,
+      }
+    : null;
 
-  return React.useMemo<ShellContext>(
+  const ctx = React.useMemo<ShellContext>(
     () => ({
       Link,
       activeKey: activeKeyFor(pathname),
@@ -88,4 +102,6 @@ export function useShellContext({ onOpenCommandPalette }: ShellContextOptions): 
       pulls,
     ],
   );
+
+  return { ctx, repoRemoval };
 }

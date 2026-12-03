@@ -32,7 +32,12 @@
     "needsVetting": "needs vetting",
     "vettingTitle": "Imported from an untrusted source — read the body before enabling",
     "toggle": "Enable {name}",
-    "agents": "{count, plural, =0 {no agents} one {# agent} other {# agents}}"
+    "agents": "{count, plural, =0 {no agents} one {# agent} other {# agents}}",
+    "delete": "Delete {name}",
+    "deleteTitle": "Delete skill",
+    "deleteConfirm": "Delete “{name}”? Its version history is removed and it is unlinked from every agent. This cannot be undone.",
+    "deleteAction": "Delete",
+    "deleteCancel": "Cancel"
   },
   "form": {
     "name": "Name",
@@ -131,6 +136,8 @@
     "diffSummary": "+{added} −{removed} lines",
     "diffSame": "No differences.",
     "close": "Close",
-    "diffTooLarge": "These versions are too large to compare here."
+    "diffTooLarge": "These versions are too large to compare here.",
+    "restoreTitle": "Restore version",
+    "cancel": "Cancel"
   }
 }

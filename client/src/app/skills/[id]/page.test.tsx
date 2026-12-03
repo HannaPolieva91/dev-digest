@@ -8,6 +8,7 @@ import { ToastProvider } from "@/lib/toast";
 
 const push = vi.fn();
 const replace = vi.fn();
+const remove = vi.fn();
 let search = new URLSearchParams("tab=config");
 let skillQuery: { data?: Skill; isLoading: boolean; isError: boolean; error?: unknown; refetch: () => void };
 
@@ -36,6 +37,13 @@ vi.mock("@/lib/hooks/skills", () => ({
   useSkillsSummary: () => ({ data: [{ skill_id: "a", agents: 3, accept_rate: null }] }),
   useSkill: () => skillQuery,
   useUpdateSkill: () => ({ mutate: vi.fn(), isPending: false }),
+  useDeleteSkill: () => ({
+    mutate: (id: string, opts: { onSuccess: () => void }) => {
+      remove(id);
+      opts.onSuccess();
+    },
+    isPending: false,
+  }),
   useSkillPromptBlock: () => ({ data: { block: "<skill>", tokens: 166 } }),
 }));
 
@@ -54,6 +62,7 @@ function renderPage() {
 beforeEach(() => {
   push.mockReset();
   replace.mockReset();
+  remove.mockReset();
   search = new URLSearchParams("tab=config");
   skillQuery = { data: LIST[0], isLoading: false, isError: false, refetch: vi.fn() };
 });
@@ -66,8 +75,8 @@ describe("/skills/:id", () => {
   it("renders the list and the header (name, type, version) with the selected card highlighted", () => {
     renderPage();
     expect(screen.getByRole("heading", { name: "pr-quality-rubric" })).toBeInTheDocument();
-    // header chip + the chip next to "Configuration" (as in the design)
-    expect(screen.getAllByText("v5")).toHaveLength(2);
+    // header chip + the chip next to "Configuration" (as in the design) + one per card
+    expect(screen.getAllByText("v5")).toHaveLength(2 + LIST.length);
     expect(screen.getByText("3 agents")).toBeInTheDocument();
     const cards = screen.getAllByRole("button").filter((b) => b.getAttribute("aria-current") === "page");
     expect(cards).toHaveLength(1);
@@ -92,6 +101,20 @@ describe("/skills/:id", () => {
     skillQuery = { isLoading: false, isError: true, error: new ApiError("nope", 404), refetch: vi.fn() };
     renderPage();
     expect(screen.getByText("Skill not found")).toBeInTheDocument();
+  });
+
+  it("deleting from a card asks first; only deleting the open skill leaves its page", () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Delete no-then-chains" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(remove).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Delete no-then-chains" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(remove).toHaveBeenCalledWith("b");
+    expect(replace).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Delete pr-quality-rubric" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(replace).toHaveBeenCalledWith("/skills");
   });
 
   describe("unsaved-changes guard (client-side navigation)", () => {

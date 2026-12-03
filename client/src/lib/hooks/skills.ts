@@ -122,7 +122,10 @@ export function useDeleteSkill() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => api.del<{ ok: boolean }>(`/skills/${id}`),
-    onSuccess: () => {
+    onSuccess: (_d, id) => {
+      qc.removeQueries({ queryKey: skillKey(id) });
+      qc.removeQueries({ queryKey: skillVersionsKey(id) });
+      qc.removeQueries({ queryKey: skillPromptBlockKey(id) });
       qc.invalidateQueries({ queryKey: SKILLS_KEY });
       qc.invalidateQueries({ queryKey: SKILLS_STATS_KEY });
       // Deleting a skill unlinks it from every agent.
