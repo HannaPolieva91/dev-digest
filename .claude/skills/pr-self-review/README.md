@@ -59,6 +59,8 @@ Before a PR: collect the local diff since merge-base (+ uncommitted + untracked)
 
 ## Changelog
 
+- **1.0.3** (2026-12-04) — baseline: dropped the FindingCard deep relative import (paid by feat/smart-diff: FindingCard moved to `client/src/components/finding-card/`).
+
 - **1.0.2** (2026-11-29) — manual invocation only (`disable-model-invocation: true`, description updated); `appliedMigrationEdits` reports only changed, deleted or renamed `*.sql` in `server/src/db/migrations/` — generated `meta/*` (journal, snapshots) is ignored.
 
 - **1.0.1** (2026-11-28) — collect-diff: NUL-separated (`-z`) path parsing (spaces/non-ASCII), renames diffed against the old path (only real changes become hunks), `--base` validated. Found by the skill reviewing itself on its first run.
