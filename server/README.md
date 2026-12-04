@@ -56,6 +56,7 @@ flowchart LR
   SSE and `/health*` are exempt.
 - Modules are registered statically in `src/modules/index.ts` (one import + one
   `app.register` each); the engine reaps orphaned `running` runs on boot.
+- PR-list age labels ("3d 4h") come from `reviewAgeLabel` in `src/modules/pulls/status.ts` (`pretty-ms`).
 
 ## API map (starter)
 

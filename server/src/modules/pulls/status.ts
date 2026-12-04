@@ -1,3 +1,4 @@
+import prettyMs from 'pretty-ms';
 import type { PrStatus } from '@devdigest/shared';
 
 /**
@@ -52,4 +53,13 @@ export function deriveReviewStatus(args: {
   const staleMs = (args.staleDays ?? STALE_DAYS) * 86_400_000;
   if (updatedAt && now - updatedAt.getTime() > staleMs) return 'stale';
   return 'reviewed';
+}
+
+/**
+ * Human-readable age of a PR since its last update, for the list's tooltip
+ * ("3d 4h", "12m"). Rounded to the largest two units.
+ */
+export function reviewAgeLabel(updatedAt: Date | null, now: number): string {
+  const ageMs = now - updatedAt!.getTime();
+  return prettyMs(Math.max(0, ageMs), { unitCount: 2 });
 }
