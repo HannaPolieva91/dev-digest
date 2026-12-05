@@ -11,12 +11,12 @@
     },
     "devdigest": {
       "type": "stdio",
-      "command": "npx",
-      "args": ["tsx", "mcp-server/src/index.ts"],
+      "command": "${CLAUDE_PROJECT_DIR:-.}/mcp-server/node_modules/.bin/tsx",
+      "args": ["${CLAUDE_PROJECT_DIR:-.}/mcp-server/src/index.ts"],
       "env": {
-        "DEVDIGEST_API_URL": "http://localhost:3001",
-        "MCP_TOOL_TIMEOUT": "150000"
-      }
+        "DEVDIGEST_API_URL": "http://127.0.0.1:3001"
+      },
+      "timeout": 150000
     }
   }
 }

@@ -1,0 +1,53 @@
+# mcp-server suite — devdigest-mcp, the local stdio MCP server (@devdigest/mcp-server).
+# Hermetic: the DevDigest API is faked (in-memory MCP client, fake DevDigestApi, a local fake HTTP server).
+# No Docker, no DB. Self-contained package: no @devdigest/shared import, so no vendor path filter.
+#
+# Uses pnpm 12 (other workflows use 10): mcp-server/pnpm-workspace.yaml sets `allowBuilds`,
+# and pnpm 12 fails the install with ERR_PNPM_IGNORED_BUILDS without it.
+name: mcp-server
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'mcp-server/**'
+      - '.github/workflows/mcp-server.yml'
+  pull_request:
+    paths:
+      - 'mcp-server/**'
+      - '.github/workflows/mcp-server.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mcp-server-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: typecheck, arch, tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mcp-server
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: mcp-server/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm typecheck
+
+      - run: pnpm arch:check
+
+      - run: pnpm test
