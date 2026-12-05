@@ -50,3 +50,22 @@ export function topFindings<F extends Pick<FindingRecord, "severity" | "confiden
     .sort((a, b) => rank(a) - rank(b) || b.confidence - a.confidence)
     .slice(0, n);
 }
+
+/** A finding counts toward dots / stripes / counters until it is dismissed. */
+export function isCountedFinding(f: Pick<FindingRecord, "dismissed_at">): boolean {
+  return f.dismissed_at == null;
+}
+
+/** Highest severity among counted findings (CRITICAL > WARNING > SUGGESTION), or null. */
+export function topSeverity(
+  findings: Pick<FindingRecord, "severity" | "dismissed_at">[],
+): Severity | null {
+  let best: Severity | null = null;
+  for (const f of findings) {
+    if (!isCountedFinding(f)) continue;
+    const rank = Severity.options.indexOf(f.severity);
+    if (rank < 0) continue;
+    if (best === null || rank < Severity.options.indexOf(best)) best = f.severity;
+  }
+  return best;
+}

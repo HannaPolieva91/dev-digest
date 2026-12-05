@@ -43,6 +43,13 @@
     "reply": "Reply",
     "viewOnGitHub": "View on GitHub",
     "postedToGitHub": "Posts to GitHub immediately",
-    "outdatedTitle": "{count} comment(s) on older revisions"
+    "outdatedTitle": "{count} comment(s) on older revisions",
+    "hasFindings": "Has findings",
+    "unplacedFindingsTitle": "{count, plural, one {# finding} other {# findings}} not on a changed line",
+    "severityTag": {
+      "CRITICAL": "blocker",
+      "WARNING": "warning",
+      "SUGGESTION": "suggestion"
+    }
   }
 }

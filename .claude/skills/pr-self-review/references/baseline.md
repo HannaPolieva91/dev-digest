@@ -34,6 +34,5 @@ A change to any **other** shared file must keep both copies identical. A change 
 ## Client conventions not yet followed everywhere
 
 - 4 of 6 `page.tsx` files are `'use client'` (accepted, not a finding).
-- Deep relative import in `client/src/app/repos/[repoId]/pulls/[number]/_components/FindingCard/FindingCard.tsx` (`../../../../../../../lib/github-urls`).
 - `relativeTime()` in `client/src/app/repos/[repoId]/pulls/helpers.ts` returns UI text (`"now"`, `"—"`).
 - Inline filter/sort in `client/src/app/repos/[repoId]/pulls/page.tsx`.

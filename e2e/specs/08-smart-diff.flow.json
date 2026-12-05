@@ -1,0 +1,20 @@
+{
+  "name": "PR detail Files changed tab groups files by role (Smart Diff) and toggles original order",
+  "description": "From PR #482, open the Files changed tab, confirm the Smart Diff role grouping renders (Core group, 4 files), switch to Original order (GitHub order, seeded file still renders) and back to the grouped view. Read-only seeded data; the grouping endpoint is a pure classifier, so no model call and no model key. Assumes a freshly-seeded DB (see e2e/README.md).",
+  "steps": [
+    { "cmd": ["open", "{BASE}/"], "label": "load the app root" },
+    { "cmd": ["wait", "--url", "/pulls"], "label": "land on the PR list" },
+    { "cmd": ["find", "text", "Add rate limiting to public API endpoints", "click"], "label": "open the PR row" },
+    { "cmd": ["wait", "--url", "/pulls/482"], "label": "navigate to the PR detail route" },
+    { "cmd": ["wait", "--load", "networkidle"], "label": "PR detail data settles" },
+    { "cmd": ["find", "role", "button", "click", "--name", "Files changed"], "label": "switch to the Files changed tab" },
+    { "cmd": ["wait", "--url", "tab=diff"], "label": "diff tab is active in the URL" },
+    { "cmd": ["wait", "--text", "Files changed · 4 files"], "label": "toolbar title shows the changed-file count" },
+    { "cmd": ["wait", "--text", "Core"], "label": "Smart Diff renders the Core role group" },
+    { "cmd": ["wait", "--text", "Smart Diff · grouped by role"], "label": "toolbar subtitle confirms grouped mode" },
+    { "cmd": ["find", "role", "button", "click", "--name", "Original order"], "label": "switch to Original order" },
+    { "cmd": ["wait", "--text", "src/config.ts"], "label": "seeded file still renders in GitHub order" },
+    { "cmd": ["find", "role", "button", "click", "--name", "Original order"], "label": "toggle back to the grouped view" },
+    { "cmd": ["wait", "--text", "Core"], "label": "Core role group is shown again" }
+  ]
+}

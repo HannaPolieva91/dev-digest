@@ -1,7 +1,14 @@
 import { describe, it, expect } from "vitest";
 import type { Severity } from "@devdigest/shared";
 import { finding, review } from "@/test/fixtures/findings";
-import { countBySeverity, latestReviewPerAgent, topFindings, totalCount } from "./findings";
+import {
+  countBySeverity,
+  isCountedFinding,
+  latestReviewPerAgent,
+  topFindings,
+  topSeverity,
+  totalCount,
+} from "./findings";
 
 describe("latestReviewPerAgent", () => {
   it("keeps only the newest review of each agent, newest first", () => {
@@ -48,5 +55,25 @@ describe("totalCount", () => {
     expect(
       totalCount(countBySeverity([finding("a", "WARNING"), finding("b", "CRITICAL")])),
     ).toBe(2);
+  });
+});
+
+describe("isCountedFinding", () => {
+  it("counts a finding until it is dismissed (accepted still counts)", () => {
+    expect(isCountedFinding({ dismissed_at: null })).toBe(true);
+    expect(isCountedFinding({ dismissed_at: "2026-12-01T00:00:00Z" })).toBe(false);
+  });
+});
+
+describe("topSeverity", () => {
+  const DISMISSED = "2026-12-01T00:00:00Z";
+  const f = (severity: Severity, dismissed_at: string | null = null) => ({ severity, dismissed_at });
+
+  it("ranks CRITICAL first, ignores dismissed, null for none", () => {
+    expect(topSeverity([f("SUGGESTION"), f("WARNING"), f("CRITICAL")])).toBe("CRITICAL");
+    expect(topSeverity([f("SUGGESTION"), f("WARNING")])).toBe("WARNING");
+    expect(topSeverity([f("CRITICAL", DISMISSED), f("SUGGESTION")])).toBe("SUGGESTION");
+    expect(topSeverity([f("CRITICAL", DISMISSED)])).toBeNull();
+    expect(topSeverity([])).toBeNull();
   });
 });
