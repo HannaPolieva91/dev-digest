@@ -75,7 +75,13 @@ describe('matchPull', () => {
   });
   it('caps the imported list at 10', () => {
     const many = Array.from({ length: 12 }, (_, i) => ({ id: `p${i}`, number: i + 100, title: '' }));
-    expect(err(() => matchPull(many, 'o/n', 1)).message).toContain('#109 +2 more.');
+    expect(err(() => matchPull(many, 'o/n', 1)).message).toContain(
+      'Imported PRs: #111, #110, #109, #108, #107, #106, #105, #104, #103, #102 +2 more.',
+    );
+  });
+  it('lists imported PRs newest first regardless of API order', () => {
+    const shuffled = [12, 3, 11, 1, 2].map((n) => ({ id: `p${n}`, number: n, title: '' }));
+    expect(err(() => matchPull(shuffled, 'o/n', 99)).message).toContain('Imported PRs: #12, #11, #3, #2, #1.');
   });
 });
 

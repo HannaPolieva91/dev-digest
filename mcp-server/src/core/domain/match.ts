@@ -41,8 +41,9 @@ export function matchPull(pulls: readonly ApiPull[], repo: string, pr: number): 
   if (usable.length === 0) {
     throw new ToolError('pr_not_found', `No PRs are imported for ${repo} yet.`);
   }
+  // Most recent first: the API order is arbitrary, the hint should show the newest PRs.
   const numbers = listWithCap(
-    usable.map((p) => `#${p.number}`),
+    [...usable].sort((a, b) => b.number - a.number).map((p) => `#${p.number}`),
     LIST_CAP,
   );
   throw new ToolError(
