@@ -19,17 +19,63 @@ Exactly five, no name prefix, flat arguments. Full descriptions live in `src/too
 `tools/list` size: inputs + descriptions + annotations stay under 8000 characters; the full listing is
 about 12.8k because of `outputSchema`s (a test asserts < 14000).
 
-## Setup
+## Setup (once, and after every `git pull`)
+
+Prerequisites: Node ≥ 22.12, pnpm ≥ 12 (`pnpm-workspace.yaml` here is pnpm 12 syntax), Docker for the
+API's Postgres, Claude Code opened in the repo root. `run_agent_on_pr` also needs an LLM key and a GitHub
+token set in DevDigest Settings (web app).
 
 ```sh
-cd mcp-server && pnpm install     # pnpm >= 12, see "Pinned versions"
-./scripts/dev.sh                  # the DevDigest API on :3001 (the MCP server is NOT started by dev.sh)
+cd mcp-server
+pnpm install --frozen-lockfile
+pnpm typecheck && pnpm arch:check && pnpm test
 ```
 
-Then open Claude Code in the repo root and run `/mcp`: the `devdigest` server (root `.mcp.json`, spawned
-with `mcp-server/node_modules/.bin/tsx`) should be connected with 5 tools. Optional manual poke:
-`npx @modelcontextprotocol/inspector` (MCP Inspector) with command `mcp-server/node_modules/.bin/tsx` and
-arg `mcp-server/src/index.ts`.
+There is no build step: `.mcp.json` runs `src/index.ts` with `mcp-server/node_modules/.bin/tsx`, so
+without `pnpm install` the server fails with "Connection closed".
+
+## Run on demand
+
+`./scripts/dev.sh` never starts the MCP server. Claude Code, however, spawns every server in the root
+`.mcp.json` at session start once you approve the project's servers. To keep `devdigest` off until you
+need it, disable it in your personal, git-ignored `.claude/settings.local.json`:
+
+```json
+{ "disabledMcpjsonServers": ["devdigest"] }
+```
+
+(`/mcp` → `devdigest` → Disable does the same.) The `.mcp.json` entry stays in the repo for everyone else.
+
+When you need it:
+
+1. Start the API, since every tool calls it:
+   `./scripts/dev.sh`, then `curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3001/agents` → `200`.
+2. In Claude Code: `/mcp` → `devdigest` → Enable (or Reconnect). Expect `connected` with 5 tools. The
+   server lives as long as the Claude Code session; there is no separate process to stop. Reconnect after
+   changing code under `src/`.
+3. Smoke test in chat: "list DevDigest agents" → `mcp__devdigest__list_agents`.
+4. Typical flow: `run_agent_on_pr` (waits up to ~2 min) → on `running`, `get_findings` with the same
+   `run_id` → `get_findings` with `response_format: "detailed"` for rationale → `get_conventions`.
+5. Done: `/mcp` → `devdigest` → Disable; stop the API with Ctrl+C in the `dev.sh` terminal.
+
+Without Claude Code (debugging), MCP Inspector:
+
+```sh
+cd mcp-server
+DEVDIGEST_API_URL=http://127.0.0.1:3001 npx @modelcontextprotocol/inspector node_modules/.bin/tsx src/index.ts
+```
+
+### Troubleshooting
+
+| Symptom | Cause → fix |
+|---|---|
+| `/mcp`: devdigest failed, "Connection closed" | `pnpm install` not run in `mcp-server/` → Setup, then Reconnect |
+| devdigest missing from `/mcp` | Claude Code not opened in the repo root, or project servers not approved |
+| "DevDigest API is not reachable…" | API not running → `./scripts/dev.sh` |
+| "rejected this client (forbidden_host)" | `DEVDIGEST_API_URL` changed to `localhost` → use `http://127.0.0.1:3001` |
+| `run_agent_on_pr` returns `running` | first run on a PR also derives the PR intent → `get_findings` with `run_id` in ~30 s |
+| "Review run … failed: …" | agent model or API key → DevDigest Settings |
+| "rate limit hit" | the API allows 10 review starts per minute |
 
 ## Configuration
 
