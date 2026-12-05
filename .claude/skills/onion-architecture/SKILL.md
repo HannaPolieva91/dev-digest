@@ -1,8 +1,8 @@
 ---
 name: onion-architecture
-description: Onion (ports & adapters) layering for the DevDigest backend — server/ (Fastify 5, Zod, Drizzle) and reviewer-core/. Use whenever you add or change a server module, route, service, repository, adapter (LLM, GitHub, git, secrets, auth, ast-grep, depgraph, tokenizer, code index, embedder), the DI container, or reviewer-core code, and whenever the question is "which layer does this go in?", "can this route call X directly?", "where do I put this integration?". Also use when reviewing a diff that touches server/ or reviewer-core/ for layering violations. Covers dependency direction and placement; Fastify, Drizzle, Zod and TypeScript API details live in their own skills.
+description: Onion (ports & adapters) layering for the DevDigest backend — server/ (Fastify 5, Zod, Drizzle), reviewer-core/ and mcp-server/ (local stdio MCP server). Use whenever you add or change a server module, route, service, repository, adapter (LLM, GitHub, git, secrets, auth, ast-grep, depgraph, tokenizer, code index, embedder), the DI container, or reviewer-core code or mcp-server code (tools, core, http adapter), and whenever the question is "which layer does this go in?", "can this route call X directly?", "where do I put this integration?". Also use when reviewing a diff that touches server/, reviewer-core/ or mcp-server/ for layering violations. Covers dependency direction and placement; Fastify, Drizzle, Zod and TypeScript API details live in their own skills.
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
   owner: DevDigest team
   scope: server/, reviewer-core/
 ---
@@ -69,6 +69,10 @@ Details per layer and which files belong where: `references/layer-map.md`.
 
 Good/bad code for each: `references/examples.md`.
 
+## mcp-server
+
+`mcp-server/` follows the same rule with its own layout (tools = edge, `index.ts` = composition root, `http/` = infrastructure, `core/app` = application, `core/domain` = domain, `core/ports.ts` = ports). See the "mcp-server" section of `references/layer-map.md` for the map and its two deliberate deviations, and `references/enforcement.md` for its `arch:check` rules.
+
 ## Known debt (don't copy it)
 
 `polling`, `pulls`, `settings`, `workspace` currently have only `routes.ts`, which use `container.db` + `drizzle-orm` + `db/schema` and call `container.github()` / `container.secrets` / `container.llm()` directly. Treat them as legacy: when a diff touches these routes, the new code goes into a new `service.ts` (+ repository), and the review mentions the remaining debt as a follow-up, not a blocker. New modules must never follow this pattern.
@@ -85,7 +89,7 @@ Good/bad code for each: `references/examples.md`.
 
 ## Enforcement
 
-dependency-cruiser ^17 is already a server dependency. `references/enforcement.md` has a config that encodes the table above, with the four legacy route files allow-listed, plus the `arch:check` script.
+dependency-cruiser ^17 is already a server dependency (mcp-server pins its own copy). `references/enforcement.md` has a config that encodes the table above, with the four legacy route files allow-listed, plus the `arch:check` script.
 
 ## Reference files
 

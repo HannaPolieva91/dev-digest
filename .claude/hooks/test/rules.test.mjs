@@ -25,6 +25,7 @@ cases('test-writer', [
   'client/src/test/fixtures/pulls.ts',
   'reviewer-core/test/grounding-extra.test.ts',
   'e2e/specs/08-conventions.flow.json',
+  'mcp-server/test/http/fetch-api.test.ts',
 ], true);
 
 cases('test-writer', [
@@ -47,6 +48,15 @@ cases('test-writer', [
   'server/INSIGHTS.md',
   '.claude/agents/test-writer.md',
   'server/clones/acme/x.test.ts',
+  'mcp-server/src/tools/x.ts',
+  'mcp-server/src/core/app/x.test.ts',
+  'mcp-server/package.json',
+  'mcp-server/vitest.config.ts',
+  'mcp-server/pnpm-lock.yaml',
+  'mcp-server/tsconfig.json',
+  'mcp-server/CLAUDE.md',
+  'mcp-server/INSIGHTS.md',
+  'mcp-server/test/__snapshots__/a.test.ts.snap',
 ], false);
 
 cases('doc-writer', [
@@ -57,6 +67,8 @@ cases('doc-writer', [
   'server/README.md',
   'server/docs/conventions-extractor.md',
   'client/docs/README.md',
+  'mcp-server/README.md',
+  'mcp-server/docs/tools.md',
   'e2e/docs/flows.md',
   'server/specs/new-feature.md',
   'server/src/modules/repo-intel/README.md',
@@ -93,6 +105,13 @@ bash('cd server && pnpm exec vitest run --exclude "**/*.it.test.ts"', true);
 bash('cd server && pnpm typecheck && pnpm arch:check', true);
 bash('cd client && pnpm test 2>&1 | tail -n 40', true);
 bash('cd client && pnpm exec vitest run src/app -t "renders the list"', true);
+bash('cd mcp-server && pnpm typecheck', true);
+bash('cd mcp-server && pnpm test', true);
+bash('cd mcp-server && pnpm exec vitest run test/http/fetch-api.test.ts', true);
+bash('cd mcp-server && pnpm exec vitest run --update', false);
+bash('cd mcp-server && pnpm add zod', false);
+bash('cd mcp-server && pnpm start', false);
+bash('cd mcp-server && node dist/x.js', false);
 bash('cd reviewer-core && npm test', true);
 bash('cd reviewer-core && npm run typecheck', true);
 bash('npx vitest run test/run.test.ts', true, 'reviewer-core');

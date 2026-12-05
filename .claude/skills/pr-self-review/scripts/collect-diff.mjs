@@ -70,13 +70,14 @@ function bucketOf(p) {
   if (p.startsWith('server/src/db/migrations/')) return { bucket: 'migrations' };
   if (p.startsWith('server/src/db/')) return { bucket: 'persistence' };
   if (p.startsWith('server/src/') || p.startsWith('server/test/')) return { bucket: 'backend' };
+  if (p.startsWith('mcp-server/src/') || p.startsWith('mcp-server/test/')) return { bucket: 'backend' };
   if (p.startsWith('reviewer-core/src/') || p.startsWith('reviewer-core/test/')) return { bucket: 'domain' };
-  if (/^(client|server|reviewer-core)\//.test(p)) return { bucket: 'config' };
+  if (/^(client|server|reviewer-core|mcp-server)\//.test(p)) return { bucket: 'config' };
   return { bucket: 'other' };
 }
 
 const packageOf = (p) =>
-  p.startsWith('client/') ? 'client' : p.startsWith('server/') ? 'server' : p.startsWith('reviewer-core/') ? 'reviewer-core' : null;
+  p.startsWith('client/') ? 'client' : p.startsWith('server/') ? 'server' : p.startsWith('reviewer-core/') ? 'reviewer-core' : p.startsWith('mcp-server/') ? 'mcp-server' : null;
 
 // ---- changed files ---------------------------------------------------------
 // Working tree vs merge-base = committed-on-branch + staged + unstaged.

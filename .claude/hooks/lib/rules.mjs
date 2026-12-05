@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const PACKAGES = ['client', 'server', 'reviewer-core', 'e2e'];
+const PACKAGES = ['client', 'server', 'reviewer-core', 'mcp-server', 'e2e'];
 
 /**
  * Resolve a tool's file path to a repo-relative POSIX path, following symlinks of every
@@ -87,7 +87,7 @@ const PROFILES = {
     summary:
       'client/src/**/*.test.ts(x), client/src/test/** (not setup.ts), server/test/**, ' +
       'server/src/**/*.test.ts, reviewer-core/test/**, reviewer-core/src/**/*.test.ts, ' +
-      'e2e/specs/NN-name.flow.json',
+      'mcp-server/test/**, e2e/specs/NN-name.flow.json',
     deny: [
       ...SHARED_DENY,
       [/^server\/src\/db\/migrations\//i, 'migrations'],
@@ -106,6 +106,7 @@ const PROFILES = {
       /^server\/src\/.+\.test\.ts$/,
       /^reviewer-core\/test\/.+/,
       /^reviewer-core\/src\/.+\.test\.ts$/,
+      /^mcp-server\/test\/.+/,
       /^e2e\/specs\/\d{2}-[a-z0-9-]+\.flow\.json$/,
     ],
   },
@@ -123,8 +124,8 @@ const PROFILES = {
     allow: [
       /^(README|TESTING)\.md$/,
       /^docs\/.+\.md$/,
-      /^(client|server|reviewer-core|e2e)\/README\.md$/,
-      /^(client|server|reviewer-core|e2e)\/docs\/.+\.md$/,
+      /^(client|server|reviewer-core|mcp-server|e2e)\/README\.md$/,
+      /^(client|server|reviewer-core|mcp-server|e2e)\/docs\/.+\.md$/,
       /^(client|server|reviewer-core)\/specs\/.+\.md$/,
       /^server\/src\/modules\/[^/]+\/README\.md$/,
     ],
@@ -257,7 +258,7 @@ function checkSegment(words, dir, projectDir) {
 
   if (['head', 'tail', 'grep', 'wc'].includes(a)) return { dir };
 
-  if (a === 'pnpm' && (dir === 'client' || dir === 'server')) {
+  if (a === 'pnpm' && (dir === 'client' || dir === 'server' || dir === 'mcp-server')) {
     const script = b === 'run' ? c : b;
     const rest = v.slice(b === 'run' ? 3 : 2);
     if (script === 'typecheck' && rest.length === 0) return { dir };
