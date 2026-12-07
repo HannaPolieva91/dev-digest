@@ -150,10 +150,32 @@ export const ConventionsOut = z.object({
 });
 export type ConventionsOut = z.infer<typeof ConventionsOut>;
 
+const BlastCount = z.number().int().nonnegative();
+
 export const BlastRadiusOut = z.object({
-  status: z.literal('not_implemented'),
   repo: z.string(),
   pr: z.number().int(),
-  message: z.string(),
+  status: z.enum(['ok', 'degraded']),
+  reason: z.string().nullable(),
+  summary: z.string(),
+  // Counts are nonnegative (as on the server); `.nonnegative()` also keeps the outputSchema
+  // inside the tools/list budget (minimum 0 instead of -MAX_SAFE_INTEGER).
+  stats: z.object({
+    changed_files: BlastCount,
+    symbols: BlastCount,
+    callers: BlastCount,
+    endpoints: BlastCount,
+    crons: BlastCount,
+  }),
+  symbols: z.array(
+    z.object({
+      symbol: z.string(),
+      callers: z.array(z.string()), // "path:line name", at most MAX_BLAST_CALLERS
+      callers_total: BlastCount,
+      endpoints: z.array(z.string()),
+      crons: z.array(z.string()),
+    }),
+  ), // at most MAX_BLAST_SYMBOLS, API order (by rank)
+  next: z.string().nullable(),
 });
 export type BlastRadiusOut = z.infer<typeof BlastRadiusOut>;

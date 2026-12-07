@@ -120,6 +120,32 @@ describe('FetchDevDigestApi', () => {
     expect((await failure(api.listRepos())).code).toBe('api_bad_response');
   });
 
+  it('getBlastRadius GETs /pulls/:id/blast and parses the body', async () => {
+    const body = {
+      changed_symbols: [{ name: 'h', file: 'src/h.ts', kind: 'function' }],
+      downstream: [{ symbol: 'h', callers: [{ name: 'r', file: 'src/a.ts', line: 3 }], endpoints_affected: [], crons_affected: [] }],
+      summary: 's',
+      pr_id: 'p1',
+      stats: { changed_files: 1, symbols: 1, callers: 1, endpoints: 0, crons: 0 },
+      degraded: true,
+      reason: 'index_partial',
+    };
+    const { api, fetchFn } = make(() => json(body));
+    const out = await api.getBlastRadius('p1');
+    const [url, init] = fetchFn.mock.calls[0]!;
+    expect(url).toBe('http://127.0.0.1:3001/pulls/p1/blast');
+    expect(init!.method).toBe('GET');
+    expect(out.reason).toBe('index_partial');
+    expect('pr_id' in out).toBe(false);
+  });
+
+  it('getBlastRadius maps a wrong body to api_bad_response', async () => {
+    const { api } = make(() => json({ summary: 1 }));
+    const e = await failure(api.getBlastRadius('p1'));
+    expect(e.code).toBe('api_bad_response');
+    expect(e.message).toContain('/pulls/p1/blast');
+  });
+
   it('strips trailing slashes from baseUrl', async () => {
     const { api, fetchFn } = make(() => json([]), 'http://127.0.0.1:3001//');
     expect(api.baseUrl).toBe('http://127.0.0.1:3001');

@@ -19,4 +19,4 @@ cd mcp-server && pnpm typecheck && pnpm arch:check && pnpm test
 - **Exact version pins**, TypeScript stays 6.x (see `INSIGHTS.md`); don't bump without re-running `arch:check`
   and confirming it still cruises modules.
 - **Not started from `scripts/dev.sh`**; only Claude Code spawns it via the root `.mcp.json`.
-- **The blast-radius stub stays honest**: `not_implemented`, never fake data.
+- **`get_blast_radius` reads `GET /pulls/:id/blast`**; never invent callers (only cap what the API returns).

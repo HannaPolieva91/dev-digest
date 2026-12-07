@@ -14,10 +14,10 @@ Exactly five, no name prefix, flat arguments. Full descriptions live in `src/too
 | `run_agent_on_pr` | Starts a review of `repo` + `pr` by `agent` and waits up to the deadline for verdict and findings. Each call is a new paid LLM run, or joins one already running. If still running, returns `run_id` for `get_findings`. |
 | `get_findings` | Reads the verdict and findings of an existing review (by `run_id`, by `agent`, or the latest per agent). Paginated (`limit` default 20, max 50; `offset`), `response_format` concise or detailed. |
 | `get_conventions` | Conventions DevDigest extracted for a repo (`accepted` by default, `pending`, `all`; rejected never). Read-only, paginated. |
-| `get_blast_radius` | Honest stub: returns `status: 'not_implemented'` (homework, reads `repo-intel` later). |
+| `get_blast_radius` | Reads `GET /pulls/:id/blast`: summary, stats, symbols by rank with up to 20 callers each (same as the Overview card; capped at 25 symbols) (`path:line name`, plus `callers_total`), affected endpoints and crons, `status: 'ok' \| 'degraded'` + `reason`. Read-only. |
 
 `tools/list` size: inputs + descriptions + annotations stay under 8000 characters; the full listing is
-about 12.8k because of `outputSchema`s (a test asserts < 14000).
+about 13.9k because of `outputSchema`s (a test asserts < 14000; little headroom left).
 
 ## Setup (once, and after every `git pull`)
 

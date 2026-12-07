@@ -19,6 +19,6 @@ export function createServer(deps: CoreDeps): McpServer {
   registerRunAgentOnPr(server, deps);
   registerGetFindings(server, deps);
   registerGetConventions(server, deps);
-  registerGetBlastRadius(server);
+  registerGetBlastRadius(server, deps);
   return server;
 }

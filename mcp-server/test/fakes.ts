@@ -1,6 +1,7 @@
 import type {
   ApiActiveRun,
   ApiAgent,
+  ApiBlast,
   ApiConvention,
   ApiFinding,
   ApiPull,
@@ -34,6 +35,7 @@ export interface FakeApiData {
   reviews: ApiReview[];
   conventions: ApiConvention[];
   started: ApiStartedRun;
+  blast: ApiBlast;
   startError?: Error;
 }
 
@@ -52,6 +54,7 @@ export class FakeApi implements DevDigestApi {
       reviews: [],
       conventions: [],
       started: { run_id: 'run1', agent_id: 'a1', agent_name: 'Alpha' },
+      blast: blast(),
       ...data,
     };
   }
@@ -92,6 +95,10 @@ export class FakeApi implements DevDigestApi {
   async listConventions(repoId: string): Promise<ApiConvention[]> {
     this.calls.push(`listConventions:${repoId}`);
     return this.data.conventions;
+  }
+  async getBlastRadius(pullId: string): Promise<ApiBlast> {
+    this.calls.push(`getBlastRadius:${pullId}`);
+    return this.data.blast;
   }
 }
 
@@ -168,5 +175,22 @@ export const convention = (o: Partial<ApiConvention> = {}): ApiConvention => ({
   status: 'accepted',
   start_line: null,
   end_line: null,
+  ...o,
+});
+
+export const blast = (o: Partial<ApiBlast> = {}): ApiBlast => ({
+  changed_symbols: [{ name: 'handler', file: 'src/h.ts', kind: 'function' }],
+  downstream: [
+    {
+      symbol: 'handler',
+      callers: [{ name: 'route', file: 'src/a.ts', line: 12 }],
+      endpoints_affected: ['GET /x'],
+      crons_affected: [],
+    },
+  ],
+  summary: '1 changed symbol, 1 caller, 1 endpoint',
+  stats: { changed_files: 1, symbols: 1, callers: 1, endpoints: 1, crons: 0 },
+  degraded: false,
+  reason: null,
   ...o,
 });

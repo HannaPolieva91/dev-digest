@@ -1,6 +1,7 @@
 import type {
   ApiActiveRun,
   ApiAgent,
+  ApiBlast,
   ApiConvention,
   ApiPull,
   ApiRepo,
@@ -23,6 +24,7 @@ export interface DevDigestApi {
   listActiveRuns(pullId: string): Promise<ApiActiveRun[]>;
   listReviews(pullId: string): Promise<ApiReview[]>;
   listConventions(repoId: string): Promise<ApiConvention[]>;
+  getBlastRadius(pullId: string): Promise<ApiBlast>;
 }
 
 export interface Clock {

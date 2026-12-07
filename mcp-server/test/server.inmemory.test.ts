@@ -27,7 +27,8 @@ describe('devdigest MCP server (in-memory)', () => {
     const by = Object.fromEntries(tools.map((t) => [t.name, t]));
     expect(by.run_agent_on_pr!.annotations).toMatchObject({ readOnlyHint: false, idempotentHint: false, openWorldHint: true });
     expect(by.get_findings!.annotations).toMatchObject({ readOnlyHint: true, idempotentHint: true });
-    expect(by.get_blast_radius!.description!.startsWith('Not implemented yet')).toBe(true);
+    expect(by.get_blast_radius!.description!.startsWith('Not implemented')).toBe(false);
+    expect(by.get_blast_radius!.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false });
     for (const t of tools) {
       expect(t.description!.length).toBeLessThanOrEqual(300);
       expect(t.description!.split(/(?<=\.)\s/).length).toBeLessThanOrEqual(2);
@@ -93,11 +94,20 @@ describe('devdigest MCP server (in-memory)', () => {
     expect((r.structuredContent as { conventions: unknown[] }).conventions).toHaveLength(1);
   });
 
-  it('get_blast_radius: honest stub with zero API calls', async () => {
+  it('get_blast_radius: reads the blast route and returns status ok', async () => {
     const api = new FakeApi();
     const r = await (await connect(api)).callTool({ name: 'get_blast_radius', arguments: { repo: 'acme/widgets', pr: 7 } });
-    expect(r.structuredContent).toMatchObject({ status: 'not_implemented', repo: 'acme/widgets', pr: 7 });
-    expect(api.calls).toEqual([]);
+    expect(r.isError).toBeFalsy();
+    expect(r.structuredContent).toMatchObject({ status: 'ok', repo: 'Acme/Widgets', pr: 7 });
+    expect((r.structuredContent as { symbols: { callers: string[] }[] }).symbols[0]!.callers).toEqual(['src/a.ts:12 route']);
+    expect(JSON.parse(text(r))).toEqual(r.structuredContent);
+    expect(api.calls).toEqual(['listRepos', 'listPulls:r1', 'getBlastRadius:p1']);
+  });
+
+  it('get_blast_radius: unknown PR → isError listing imported PRs', async () => {
+    const r = await (await connect(new FakeApi())).callTool({ name: 'get_blast_radius', arguments: { repo: 'acme/widgets', pr: 99 } });
+    expect(r.isError).toBe(true);
+    expect(text(r)).toContain('#7');
   });
 
   it('unknown agent → isError that leads to list_agents', async () => {

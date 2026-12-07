@@ -6,7 +6,7 @@
                                      reindex (202). NOT a destructive re-clone. */
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { api } from "../api";
 
 /** Subset of the server's IndexState the badge + completion-poll need (kept
@@ -23,6 +23,8 @@ export interface RepoIntelState {
   reason?: string;
 }
 
+export const repoIntelStateKey = (repoId: string | null | undefined) => ["repo-intel-state", repoId] as const;
+
 /** GET /repos/:id/index-state → current repo-intel index state.
     While `poll` is true, refetch on an interval so a running resync's result
     becomes visible. The caller (ProjectContextView) owns when to stop polling
@@ -30,20 +32,25 @@ export interface RepoIntelState {
     `lastIndexedSha`/`updatedAt` advance, not by status). */
 export function useRepoIntelStatus(repoId: string | null | undefined, poll = false) {
   return useQuery({
-    queryKey: ["repo-intel-state", repoId],
+    queryKey: repoIntelStateKey(repoId),
     queryFn: () => api.get<RepoIntelState>(`/repos/${repoId}/index-state`),
     enabled: !!repoId,
     refetchInterval: poll ? 1500 : false,
   });
 }
 
-/** POST /repos/:id/resync → fetch latest + incremental reindex (resync, not re-clone). */
-export function useResyncRepoIntel(repoId: string | null | undefined) {
+/** POST /repos/:id/resync → fetch latest + incremental reindex (resync, not re-clone).
+    `alsoInvalidate` lets a caller refresh its own data (e.g. a PR's blast radius) too. */
+export function useResyncRepoIntel(
+  repoId: string | null | undefined,
+  opts: { alsoInvalidate?: QueryKey[] } = {},
+) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => api.post<{ status: string }>(`/repos/${repoId}/resync`),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["repo-intel-state", repoId] });
+      qc.invalidateQueries({ queryKey: repoIntelStateKey(repoId) });
+      for (const key of opts.alsoInvalidate ?? []) qc.invalidateQueries({ queryKey: key });
     },
   });
 }

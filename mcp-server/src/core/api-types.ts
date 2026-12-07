@@ -100,3 +100,29 @@ export const ApiConvention = z.object({
   end_line: z.number().int().nullable(),
 });
 export type ApiConvention = z.infer<typeof ApiConvention>;
+
+const ApiBlastCount = z.number().int();
+
+/** `GET /pulls/:id/blast` (server blast module). `reason` stays a tolerant string so a new server reason is not a bad response. */
+export const ApiBlast = z.object({
+  changed_symbols: z.array(z.object({ name: z.string(), file: z.string(), kind: z.string() })),
+  downstream: z.array(
+    z.object({
+      symbol: z.string(),
+      callers: z.array(z.object({ name: z.string(), file: z.string(), line: z.number().int() })),
+      endpoints_affected: z.array(z.string()),
+      crons_affected: z.array(z.string()),
+    }),
+  ),
+  summary: z.string(),
+  stats: z.object({
+    changed_files: ApiBlastCount,
+    symbols: ApiBlastCount,
+    callers: ApiBlastCount,
+    endpoints: ApiBlastCount,
+    crons: ApiBlastCount,
+  }),
+  degraded: z.boolean(),
+  reason: z.string().nullable(),
+});
+export type ApiBlast = z.infer<typeof ApiBlast>;

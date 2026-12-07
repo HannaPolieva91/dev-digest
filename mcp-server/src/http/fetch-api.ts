@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   ApiActiveRun,
   ApiAgent,
+  ApiBlast,
   ApiConvention,
   ApiPull,
   ApiRepo,
@@ -105,6 +106,13 @@ export class FetchDevDigestApi implements DevDigestApi {
     return this.request(
       { method: 'GET', path: `/repos/${encodeURIComponent(repoId)}/conventions`, what: 'that repo' },
       z.array(ApiConvention),
+    );
+  }
+
+  getBlastRadius(pullId: string): Promise<z.infer<typeof ApiBlast>> {
+    return this.request(
+      { method: 'GET', path: `/pulls/${encodeURIComponent(pullId)}/blast`, what: 'that pull request' },
+      ApiBlast,
     );
   }
 
