@@ -59,6 +59,8 @@ Before a PR: collect the local diff since merge-base (+ uncommitted + untracked)
 
 ## Changelog
 
+- **1.0.4** (2026-12-08) — Step 5 stamps the verdict per commit SHA (`scripts/record-verdict.mjs`); the push gate accepts a stamped commit, so a report lost from the transcript by a context summary no longer blocks the push in a loop.
+
 - **1.0.3** (2026-12-04) — baseline: dropped the FindingCard deep relative import (paid by feat/smart-diff: FindingCard moved to `client/src/components/finding-card/`).
 
 - **1.0.2** (2026-11-29) — manual invocation only (`disable-model-invocation: true`, description updated); `appliedMigrationEdits` reports only changed, deleted or renamed `*.sql` in `server/src/db/migrations/` — generated `meta/*` (journal, snapshots) is ignored.

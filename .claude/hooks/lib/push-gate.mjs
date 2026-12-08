@@ -76,11 +76,16 @@ export function scanTranscript(text) {
  * @returns {{ allow: true } | { allow: false, reason: string }}
  */
 export function decidePush({ report, lastChange, lastOverride }) {
-  if (!report) return { allow: false, reason: 'no pr-self-review report in this session' };
+  if (!report) {
+    // The report can be missing because it was lost from the transcript (context summary):
+    // a typed override with no edits or commits after it is the user's explicit decision.
+    if (lastOverride > lastChange) return { allow: true };
+    return { allow: false, reason: 'no pr-self-review report in this session and no stamp for the pushed commit' };
+  }
   if (lastChange > report.line) {
     return { allow: false, reason: `files changed or a commit was made after the last pr-self-review (${report.verdict})` };
   }
-  if (report.verdict === 'BLOCKED' && lastOverride <= report.line) {
+  if (report.verdict === 'BLOCKED' && (lastOverride <= report.line || lastOverride <= lastChange)) {
     return { allow: false, reason: 'the last pr-self-review is BLOCKED' };
   }
   return { allow: true };
