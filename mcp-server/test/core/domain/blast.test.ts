@@ -79,7 +79,7 @@ describe('shapeBlast', () => {
     expect(BlastRadiusOut.safeParse(out).success).toBe(true);
   });
 
-  it('dedupes caller-less changed symbols by name (two files, same name) and counts them toward the cap', () => {
+  it('same name in two changed files is listed once (server groups callers by bare name), so the list can be shorter than stats.symbols', () => {
     const out = shapeBlast(
       'r',
       1,
@@ -88,14 +88,58 @@ describe('shapeBlast', () => {
           { name: 'x', file: 'src/a.ts', kind: 'function' },
           { name: 'x', file: 'src/b.ts', kind: 'function' },
         ],
-        downstream: Array.from({ length: 25 }, (_, i) => down(`s${i}`)),
+        downstream: [],
+        stats: { changed_files: 2, symbols: 2, callers: 0, endpoints: 0, crons: 0 },
+      }),
+    );
+    expect(out.symbols.map((s) => s.symbol)).toEqual(['x']);
+  });
+
+  it('caller-less symbols fill the cap after ranked ones; dropping only them does not point to the Overview card', () => {
+    const out = shapeBlast(
+      'r',
+      1,
+      blast({
+        changed_symbols: Array.from({ length: 30 }, (_, i) => ({ name: `K${i}`, file: 'src/k.ts', kind: 'const' })),
+        downstream: [down('f1'), down('f2')],
+      }),
+    );
+    expect(out.symbols).toHaveLength(25);
+    expect(out.symbols.slice(0, 2).map((s) => s.symbol)).toEqual(['f1', 'f2']);
+    expect(out.next).toBe('7 more changed symbol(s) without callers not listed (cap 25); they affect nothing downstream.');
+    expect(out.next).not.toContain('Overview');
+  });
+
+  it('ranked list over the cap: no caller-less symbols shown, next points to the Overview card', () => {
+    const out = shapeBlast(
+      'r',
+      1,
+      blast({
+        changed_symbols: [{ name: 'x', file: 'src/a.ts', kind: 'function' }],
+        downstream: Array.from({ length: 26 }, (_, i) => down(`s${i}`)),
       }),
     );
     expect(out.symbols).toHaveLength(25);
     expect(out.symbols.some((s) => s.symbol === 'x')).toBe(false);
-    expect(out.next).toContain('top 25 symbols');
-    const small = shapeBlast('r', 1, blast({ changed_symbols: [{ name: 'x', file: 'a', kind: 'f' }, { name: 'x', file: 'b', kind: 'f' }], downstream: [] }));
-    expect(small.symbols.map((s) => s.symbol)).toEqual(['x']);
+    expect(out.next).toContain('Overview tab');
+  });
+
+  it('degraded: caller-less symbols are not appended (callers unknown, not zero)', () => {
+    const out = shapeBlast(
+      'r',
+      1,
+      blast({
+        degraded: true,
+        reason: 'index_partial',
+        changed_symbols: [
+          { name: 'a', file: 'src/a.ts', kind: 'function' },
+          { name: 'parseConfig', file: 'src/c.ts', kind: 'function' },
+        ],
+        downstream: [down('a')],
+      }),
+    );
+    expect(out.symbols.map((s) => s.symbol)).toEqual(['a']);
+    expect(out.status).toBe('degraded');
   });
 
   it('degraded with no data: empty symbols', () => {
