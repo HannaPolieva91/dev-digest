@@ -14,5 +14,25 @@
   "graph": {
     "empty": "No downstream callers to graph.",
     "ariaLabel": "Blast radius graph"
+  },
+  "title": "Blast radius",
+  "loading": "Computing blast radius…",
+  "error": "Blast radius could not be loaded.",
+  "retry": "Retry",
+  "noSymbols": "No indexed symbols in the changed files.",
+  "endpoints": "Endpoints",
+  "crons": "Cron jobs",
+  "callerLink": "Open {file} line {line} on GitHub",
+  "resync": "Resync index",
+  "resyncStarted": "Resync started. Results update after the index is rebuilt.",
+  "degraded": {
+    "badge": "Partial results",
+    "reason": {
+      "flag_off": "Repo intelligence is turned off (REPO_INTEL_ENABLED=false).",
+      "index_failed": "The code index failed to build.",
+      "index_partial": "The code index is partial; some callers may be missing.",
+      "repo_too_large": "The repo is too large to index fully.",
+      "no_data": "The repo is not indexed yet; results come from a text-search fallback."
+    }
   }
 }

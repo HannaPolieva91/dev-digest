@@ -77,6 +77,26 @@ Adapter checklist:
 
 `platform/container.ts` (class `Container`) builds adapters lazily, shared repositories (`agentsRepo`, `reviewRepo`), the repo-intel facade, JobRunner and RunBus, and accepts `ContainerOverrides` for tests. Services are built in their module's `routes.ts` with `new XService(app.container)`. It is the only file allowed to know every concrete class. New module = `modules/<name>/routes.ts` + one import + one line in `modules/index.ts`; its service and repository are wired here.
 
+## mcp-server (local stdio MCP server)
+
+Same dependency rule, smaller tree. No `@devdigest/shared`, no server imports: it talks to the DevDigest REST API over HTTP.
+
+| Onion layer | mcp-server path | Notes |
+|---|---|---|
+| Edge | `src/tools/**` (`schemas.ts` = MCP input schemas only) | parse args, one core call, map the result; like `routes.ts` |
+| Composition root | `src/index.ts` | the only file that `new`s the adapter/clock and builds `CoreDeps`; like `platform/container.ts` |
+| Infrastructure | `src/http/**` (`fetch-api.ts`) | implements `DevDigestApi`, translates HTTP/network errors into `ToolError`; `safeParse`s every body |
+| Application | `src/core/app/**` | use cases over ports (`run-agent-on-pr`, `get-findings`, `get-conventions`, `list-agents`) |
+| Domain | `src/core/domain/**` | pure rules, output DTO schemas (`types.ts`), `ToolError` (`errors.ts`); imports only zod, itself and the zod-only `core/api-types.ts` |
+| Ports | `src/core/ports.ts` | `DevDigestApi`, `Clock`, shaped by use case, not by REST paths |
+| Wire types | `src/core/api-types.ts` | shapes of API responses used by `http/` |
+
+Allowed direction: tools → app → domain; http → ports, api-types, domain; index.ts → everything. Nothing in `core/` imports tools, http or the MCP SDK; nothing imports outside `mcp-server/`.
+
+Deliberate deviations from the server pattern (recorded in the plan `docs/plans/2026-12-05-devdigest-mcp.md` §0.1):
+1. **Ports live in `mcp-server/src/core/ports.ts`, not in `@devdigest/shared`.** The port is specific to this consumer and shared is zod 3; module-local ports already exist on the server (RepoIntel, DepGraph).
+2. **Own `ToolError` in `core/domain/errors.ts` instead of `platform/errors.ts`**, because the package has no dependency on the server.
+
 ## Cross-module communication
 
 Modules (`repos`, `polling`, `pulls`, `agents`, `reviews`, `repo-intel`, `settings`, `workspace`) do not import each other. When `reviews` needs agents or repo-intel, it receives `agentsRepo` / the repo-intel facade from the container. If a rule is needed by two modules, push it inward into domain/shared.

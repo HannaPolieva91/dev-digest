@@ -1,0 +1,5 @@
+# Not a monorepo workspace — mcp-server/ is a single package (see root CLAUDE.md).
+# This file only holds pnpm settings. esbuild (via tsx/vite) ships its binary as a
+# platform optional dependency; its postinstall is not needed, so it is explicitly not allowed to build.
+allowBuilds:
+  esbuild: false

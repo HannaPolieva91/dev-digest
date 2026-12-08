@@ -94,6 +94,21 @@ Not caught by imports (runtime access, review manually): legacy routes `polling`
 
 Run: `cd server && pnpm arch:check`.
 
+## mcp-server rules
+
+`mcp-server/.dependency-cruiser.cjs`, script `"arch:check": "depcruise src --config .dependency-cruiser.cjs"`, run with `cd mcp-server && pnpm arch:check`. The package pins its own dependency-cruiser. Rules (all `error`, no baseline):
+
+| Rule | from → to |
+|---|---|
+| `domain-pure` | `src/core/domain` may import only zod, `src/core/domain` and the zod-only `src/core/api-types.ts` |
+| `app-inward` | `src/core/app` may import `src/core/domain` and `src/core/ports.ts` only |
+| `core-no-outward` | nothing in `src/core` imports `src/tools`, `src/http` or the MCP SDK |
+| `tools-app-domain` | `src/tools` imports `src/core` (never `src/http`) |
+| `http-ports-only` | `src/http` imports only `core/ports`, `core/api-types`, `core/domain` |
+| `no-outside-package` | nothing imports files outside `mcp-server/` |
+
+Direction: tools → app → domain; http → ports/domain. stdout/console and `process.env` rules are not import-graph rules; they stay in a vitest test.
+
 ## 3. Roll out
 
 1. Run once with all rules at `warn` to see existing violations (expect: services reaching `container.db` directly, repo-intel pipeline importing adapters).

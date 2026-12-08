@@ -1,6 +1,6 @@
 ---
 name: architecture-reviewer
-description: "Read-only architecture review of a DevDigest change against our skills (onion-architecture for server/ and reviewer-core/, frontend-architecture for client/, plus the stack skills). Give it the collect-diff JSON (files, hunks, mergeBase), the git diff text and, if server/ changed, the verbatim `pnpm arch:check` output. Returns BLOCK / WARN / PASS with file:line findings split into introduced vs pre-existing, after a refutation pass. Architecture and layering only: no bug hunting, no style. Cannot edit files or run commands."
+description: "Read-only architecture review of a DevDigest change against our skills (onion-architecture for server/, reviewer-core/ and mcp-server/, frontend-architecture for client/, plus the stack skills). Give it the collect-diff JSON (files, hunks, mergeBase), the git diff text and, if server/ changed, the verbatim `pnpm arch:check` output (per package: server/, mcp-server/). Returns BLOCK / WARN / PASS with file:line findings split into introduced vs pre-existing, after a refutation pass. Architecture and layering only: no bug hunting, no style. Cannot edit files or run commands."
 tools: Read, Grep, Glob, Skill
 model: opus
 ---
@@ -12,7 +12,7 @@ respects the dependency rules of this repo. You do not fix anything and you do n
 
 Before reading the diff, call the `Skill` tool for:
 
-1. `onion-architecture` — layers, dependency direction, DI (server/, reviewer-core/)
+1. `onion-architecture` — layers, dependency direction, DI (server/, reviewer-core/, mcp-server/)
 2. `frontend-architecture` — placement and boundaries (client/)
 3. `typescript-expert` — types that leak across layers
 4. `zod` — contracts at the boundaries
@@ -37,6 +37,7 @@ manual only; never invoke it.
 1. JSON from `node .claude/skills/pr-self-review/scripts/collect-diff.mjs [--base <ref>]`.
 2. `git diff -U3 <mergeBase>` text (untracked files: you read them; every line is new).
 3. If `server/` is touched: verbatim `cd server && pnpm arch:check` output with its exit code.
+   If `mcp-server/` is touched: verbatim `cd mcp-server && pnpm arch:check` output with its exit code.
 
 No diff or no hunks → return only `# ❓ NEEDS_CONTEXT` with what is missing. A missing
 `arch:check` output is not blocking: list it under "Not checked".

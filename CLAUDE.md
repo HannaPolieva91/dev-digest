@@ -18,13 +18,15 @@ user asks about FIRST — they are curated and may already answer it — then it
 
 ## Stack & commands
 `server/` Fastify + Drizzle + Postgres/pgvector (pnpm) · `client/` Next.js 15 + React 19 +
-TanStack Query (pnpm) · `reviewer-core/` review engine (npm) · `e2e/` agent-browser flows (npm).
+TanStack Query (pnpm) · `reviewer-core/` review engine (npm) · `mcp-server/` local stdio MCP server
+(pnpm) · `e2e/` agent-browser flows (npm).
 ```sh
 ./scripts/dev.sh                     # Postgres (Docker) + migrate + seed + API :3001 + web :3000
 cd server && pnpm typecheck && pnpm exec vitest run --exclude '**/*.it.test.ts'  # unit
 cd server && pnpm exec vitest run .it.test   # integration (Docker); `pnpm test` = both
 cd client && pnpm typecheck && pnpm test && pnpm build   # build catches what vitest/tsc miss
 cd reviewer-core && npm run typecheck && npm test
+cd mcp-server && pnpm typecheck && pnpm arch:check && pnpm test
 cd e2e && npm test                   # needs ./scripts/dev.sh running + agent-browser CLI
 ```
 Never run `pnpm build` in client/ while `next dev` is up (both write `client/.next`); if it
@@ -39,6 +41,7 @@ client pnpm overrides live in `client/pnpm-workspace.yaml` (not package.json) �
 - Use when working in the API or DB → `server/CLAUDE.md`
 - Use when working in the web app → `client/CLAUDE.md`
 - Use when working in the review engine → `reviewer-core/CLAUDE.md`
+- Use when working on the MCP server (`devdigest-mcp`) → `mcp-server/CLAUDE.md`
 - Use when working on browser e2e flows → `e2e/CLAUDE.md`
 
 Package CLAUDE.md files auto-load by location, but that is unreliable in the
@@ -46,7 +49,7 @@ VS Code extension (#24987) — follow the pointers above explicitly.
 
 ## Conventions (not obvious from code)
 - NOT a monorepo workspace: each package has its own `package.json` + lockfile and
-  installs separately — `server/`, `client/` use pnpm; `reviewer-core/`, `e2e/` use npm.
+  installs separately — `server/`, `client/`, `mcp-server/` use pnpm; `reviewer-core/`, `e2e/` use npm.
 - Cross-package code is shared via tsconfig `paths` aliases, never published packages.
 - Doc roles: `CLAUDE.md` = agent rules · `README.md` = how it works · `docs/` = deep-dives ·
   `specs/` = what to build · `INSIGHTS.md` = lessons learned. Link between them; never copy.

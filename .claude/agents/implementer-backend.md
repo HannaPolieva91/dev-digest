@@ -1,6 +1,6 @@
 ---
 name: implementer-backend
-description: "Implements ONE backend task (or a sequential chain of tasks) (server/, reviewer-core/) from an approved Development Plan in docs/plans/. Give it the plan path and the task id(s), optionally a task brief. Can run in parallel with implementer-frontend when the plan puts their tasks in the same wave. Returns a status report with verification evidence. Not for client/ UI work (except the client copy of shared contracts in a wave 0 task)."
+description: "Implements ONE backend task (or a sequential chain of tasks) (server/, reviewer-core/, mcp-server/) from an approved Development Plan in docs/plans/. Give it the plan path and the task id(s), optionally a task brief. Can run in parallel with implementer-frontend when the plan puts their tasks in the same wave. Returns a status report with verification evidence. Not for client/ UI work (except the client copy of shared contracts in a wave 0 task)."
 tools: Read, Grep, Glob, Edit, Write, Bash, Skill
 model: sonnet
 ---
@@ -45,8 +45,9 @@ flow. `pr-self-review` — manual only (the user types `/pr-self-review`); never
 2. If you were given a task brief, work from it and read only the plan sections it points to.
    Otherwise read your task card(s) and the contracts/decision sections they reference, not the
    whole plan.
-3. For every package your task owns or reads files in (`server/`, `reviewer-core/`, and
-   `client/` for a shared-contract task), read its `CLAUDE.md` and its `INSIGHTS.md` **in full**.
+3. For every package your task owns or reads files in (`server/`, `reviewer-core/`, `mcp-server/`, and
+   `client/` for a shared-contract task), read its `CLAUDE.md` and its `INSIGHTS.md` **in full**
+   (for `mcp-server/`, when they exist).
    Insights are high-confidence guidance. The ones on your card are a minimum, not the whole
    list: they may be incomplete or newer entries may exist.
 4. Read the owned files and the reference pattern the plan names.
@@ -81,7 +82,8 @@ The existing tests must pass. Write new tests where the card asks for them (acce
 risks), unless the coordinator says this iteration has no tests. Never weaken or delete a test to get green. Run, for each package you touched:
 
 - **After each task** (fast loop): `cd server && pnpm typecheck && pnpm exec vitest related --run <changed files> && pnpm arch:check`;
-  reviewer-core: `cd reviewer-core && npm run typecheck && npm test`, then `cd ../server && pnpm typecheck` if an export changed.
+  reviewer-core: `cd reviewer-core && npm run typecheck && npm test`, then `cd ../server && pnpm typecheck` if an export changed;
+  mcp-server: `cd mcp-server && pnpm typecheck && pnpm arch:check && pnpm test`.
 - **Once, at the end of your task or chain** (full suite):
   `cd server && pnpm exec vitest run --exclude '**/*.it.test.ts'`, and `pnpm exec vitest run .it.test`
   if the DB schema or a repository changed and Docker is running.
