@@ -14,10 +14,19 @@ export function formatCaller(c: { name: string; file: string; line: number }): s
  * Passes the API's ranked `downstream` through (with a safety cap for very large PRs) and keeps the same facts the
  * Overview card shows: summary, stats, per-symbol callers (file:line), endpoints, crons and the
  * degraded reason. Never adds callers the API did not return.
+ *
+ * `downstream` only holds symbols that have callers, while `stats.symbols` counts every changed
+ * symbol; changed symbols without callers are appended after the ranked ones (callers_total 0) so
+ * the list matches the count the summary states.
  */
 export function shapeBlast(repo: string, pr: number, api: ApiBlast): BlastRadiusOut {
-  const shown = api.downstream.slice(0, MAX_BLAST_SYMBOLS);
-  let cut = api.downstream.length > shown.length;
+  const withCallers = new Set(api.downstream.map((d) => d.symbol));
+  const quiet: ApiBlast['downstream'] = [...new Set(api.changed_symbols.map((s) => s.name))]
+    .filter((name) => !withCallers.has(name))
+    .map((name) => ({ symbol: name, callers: [], endpoints_affected: [], crons_affected: [] }));
+  const all = [...api.downstream, ...quiet];
+  const shown = all.slice(0, MAX_BLAST_SYMBOLS);
+  let cut = all.length > shown.length;
   const symbols = shown.map((d) => {
     if (d.callers.length > MAX_BLAST_CALLERS) cut = true;
     return {

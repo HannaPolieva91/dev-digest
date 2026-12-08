@@ -175,7 +175,7 @@ export const BlastRadiusOut = z.object({
       endpoints: z.array(z.string()),
       crons: z.array(z.string()),
     }),
-  ), // at most MAX_BLAST_SYMBOLS, API order (by rank)
+  ), // at most MAX_BLAST_SYMBOLS: API order (by rank), then changed symbols without callers
   next: z.string().nullable(),
 });
 export type BlastRadiusOut = z.infer<typeof BlastRadiusOut>;

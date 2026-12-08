@@ -13,6 +13,8 @@ Entry: `- YYYY-MM-DD — <insight>. Why: <reason>. Ref: path/to/file.ts:42 (symb
 ## Codebase Patterns
 - 2026-12-05 — `POST /pulls/:id/review` is fire-and-forget (returns before the run finishes) even though the `ReviewRunResponse` contract comment says the run is synchronous; `run_agent_on_pr` must poll with a deadline and attach to an already-active run instead of POSTing again. Why: retries after a timeout would start duplicate paid runs. Ref: server/src/vendor/shared/contracts/review-api.ts:43 (ReviewRunResponse comment)
 
+- 2026-12-08 — `GET /pulls/:id/blast` drops changed symbols with zero callers from `downstream`, but `stats.symbols` (and the summary) counts every `changed_symbols` entry, so any per-symbol list built from `downstream` alone under-reports; `shapeBlast` appends caller-less `changed_symbols` (deduped by name, `callers_total: 0`) after the ranked groups. Why: PR #15 said "2 changed symbol(s)" yet listed one. Ref: server/src/modules/blast/helpers.ts:87 (toBlastRadius), mcp-server/src/core/domain/blast.ts:24 (shapeBlast)
+
 ## Tool & Library Notes
 - 2026-12-05 — Pin TypeScript 6.0.3, not 7.0.x: dependency-cruiser 18.9.0 supports `<7.0.0 || >=7.1.0` and on TS 7.0 silently cruises 0 modules, so `arch:check` passes falsely. Why: a layering gate that checks nothing looks green. Ref: mcp-server/package.json:22 (typescript)
 - 2026-12-05 — dependency-cruiser under pnpm sees `node_modules/.pnpm/<pkg>@<v>/node_modules/<pkg>/...` paths, so npm-package rules must use unanchored `path`/`pathNot` patterns, and `exclude: node_modules` would hide every npm-dependency check (use `doNotFollow` instead). Why: anchored patterns never match and the rules pass vacuously. Ref: mcp-server/.dependency-cruiser.cjs:2 (NPM_BUT_ZOD)
