@@ -55,3 +55,5 @@ Tool counts with the current config (counted from the deferred-tool list of a li
    `fields` / `minimal_output`, small `perPage`, and `search_*` with precise filters instead
    of broad `list_*`. On our own server: `limit`/`offset` and
    `response_format: "concise"` in `get_findings`.
+
+_Last reviewed: 2026-12-08._
