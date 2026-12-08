@@ -10,6 +10,7 @@ import conventions from './conventions/routes.js';
 import reviews from './reviews/routes.js';
 import repoIntel from './repo-intel/routes.js';
 import blast from './blast/routes.js';
+import share from './share/routes.js';
 
 /**
  * Module registry. Each feature module is a Fastify plugin in
@@ -23,6 +24,7 @@ import blast from './blast/routes.js';
  * This is the starter set. Each later milestone adds its own module here
  * (skills, intent/smart-diff, blast, brief/context/onboarding, eval/ci/hooks,
  * memory, plugins, …) without touching any other module or the shared schema.
+ * Pure per-module helpers (e.g. `pulls/status.ts`) stay out of this registry.
  */
 export const modules: Record<string, FastifyPluginAsync> = {
   settings,
@@ -36,4 +38,5 @@ export const modules: Record<string, FastifyPluginAsync> = {
   reviews,
   repoIntel,
   blast,
+  share,
 };

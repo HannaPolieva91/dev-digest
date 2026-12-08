@@ -6,7 +6,7 @@
  * + age, so it gets unit coverage independent of the route's queries.
  */
 import { describe, it, expect } from 'vitest';
-import { deriveReviewStatus, rollupSeverities, STALE_DAYS } from '../src/modules/pulls/status.js';
+import { deriveReviewStatus, reviewAgeLabel, rollupSeverities, STALE_DAYS } from '../src/modules/pulls/status.js';
 
 const DAY = 86_400_000;
 const now = Date.UTC(2026, 5, 11);
@@ -64,5 +64,15 @@ describe('rollupSeverities', () => {
 
   it('is all-zero for no findings', () => {
     expect(rollupSeverities([])).toEqual({ critical: 0, warning: 0, suggestion: 0 });
+  });
+});
+
+describe('reviewAgeLabel', () => {
+  it('formats the age since the last update in the two largest units', () => {
+    expect(reviewAgeLabel(new Date(now - 3 * DAY - 4 * 3_600_000), now)).toBe('3d 4h');
+  });
+
+  it('clamps a future updatedAt (clock skew) to zero', () => {
+    expect(reviewAgeLabel(new Date(now + DAY), now)).toBe('0ms');
   });
 });
