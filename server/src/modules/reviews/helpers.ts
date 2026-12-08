@@ -31,6 +31,7 @@ export interface ReviewDto {
   findings: ReviewDtoFinding[];
 }
 
+/** Maps a stored finding row to the API DTO (used by review lists and accept/dismiss). */
 export function findingRowToDto(row: FindingRow): ReviewDtoFinding {
   return {
     id: row.id,
