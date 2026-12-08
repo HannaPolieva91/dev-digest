@@ -127,6 +127,69 @@ test('CLI allows a push after a fresh PASS', () => {
   assert.equal(runGate('git push -u origin feat/x', jsonl(say('pr-self-review — PASS'))).status, 0);
 });
 
+// --- override without a report (report lost from the transcript) ---
+test('override with no report allows the push, unless an edit or commit follows it', () => {
+  assert.equal(decide(say('done'), user('override pr-self-review')).allow, true);
+  assert.equal(decide(user('override pr-self-review'), tool('Edit')).allow, false);
+  assert.equal(decide(user('override pr-self-review'), tool('Bash', { command: 'git commit -m x' })).allow, false);
+  assert.equal(decide(toolResult('override pr-self-review')).allow, false);
+});
+
+test('override after BLOCKED stops counting once an edit follows it', () => {
+  assert.equal(decide(say('pr-self-review — BLOCKED'), user('override pr-self-review'), tool('Edit')).allow, false);
+});
+
+// --- durable stamps (record-verdict.mjs → push-gate.mjs) ---
+const RECORD = path.resolve(HOOKS, '../skills/pr-self-review/scripts/record-verdict.mjs');
+const sh = (cwd, cmd, ...args) => {
+  const r = spawnSync(cmd, args, { cwd, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  return r.stdout.trim();
+};
+
+function tempRepo() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'push-gate-repo-'));
+  sh(dir, 'git', 'init', '-q', '-b', 'main');
+  sh(dir, 'git', '-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', 'one');
+  sh(dir, 'git', 'branch', 'feature');
+  return dir;
+}
+
+function runGateIn(cwd, command) {
+  const stdin = JSON.stringify({ tool_name: 'Bash', cwd, transcript_path: path.join(cwd, 'none.jsonl'), tool_input: { command } });
+  return spawnSync(process.execPath, [path.join(HOOKS, 'push-gate.mjs')], { input: stdin, env: { PATH: process.env.PATH, HOME: process.env.HOME }, encoding: 'utf8' });
+}
+
+test('a PASS stamp on the pushed commit allows the push with no report in the transcript', () => {
+  const repo = tempRepo();
+  try {
+    assert.equal(runGateIn(repo, 'git push -u origin feature').status, 2);
+    sh(repo, process.execPath, RECORD, '--verdict', 'PASS', '--ref', 'feature');
+    assert.equal(runGateIn(repo, 'git push -u origin feature').status, 0);
+    assert.equal(runGateIn(repo, 'git push').status, 0); // HEAD is the same commit
+    assert.equal(runGateIn(path.dirname(repo), `cd ${repo} && git push origin feature`).status, 0);
+    assert.equal(runGateIn(path.dirname(repo), `git -C ${repo} push origin +feature:other`).status, 0);
+  } finally {
+    fs.rmSync(repo, { recursive: true, force: true });
+  }
+});
+
+test('a stamp goes stale after a new commit; BLOCKED clears it; --all is never stamped', () => {
+  const repo = tempRepo();
+  try {
+    sh(repo, process.execPath, RECORD, '--verdict', 'WARN');
+    assert.equal(runGateIn(repo, 'git push origin main').status, 0);
+    assert.equal(runGateIn(repo, 'git push --all origin').status, 2);
+    sh(repo, 'git', '-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', 'two');
+    assert.equal(runGateIn(repo, 'git push origin main').status, 2);
+    assert.equal(runGateIn(repo, 'git push origin feature').status, 0); // feature still at the stamped commit
+    sh(repo, process.execPath, RECORD, '--verdict', 'BLOCKED', '--ref', 'feature');
+    assert.equal(runGateIn(repo, 'git push origin feature').status, 2);
+  } finally {
+    fs.rmSync(repo, { recursive: true, force: true });
+  }
+});
+
 test('CLI blocks malformed JSON', () => {
   const r = spawnSync(process.execPath, [path.join(HOOKS, 'push-gate.mjs')], { input: '{nope', encoding: 'utf8' });
   assert.equal(r.status, 2);
