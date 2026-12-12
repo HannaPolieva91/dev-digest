@@ -90,11 +90,11 @@ describe('blast helpers', () => {
 
 describe('files', () => {
   const files = [
-    { path: 'README.md', additions: 50, deletions: 0 },
-    { path: 'src/b.ts', additions: 1, deletions: 0 },
-    { path: 'src/a.ts', additions: 30, deletions: 10 },
-    { path: 'src/a.test.ts', additions: 100, deletions: 0 },
-    { path: 'package-lock.json', additions: 900, deletions: 0 },
+    { path: 'README.md', additions: 50, deletions: 0, ranges: null },
+    { path: 'src/b.ts', additions: 1, deletions: 0, ranges: null },
+    { path: 'src/a.ts', additions: 30, deletions: 10, ranges: null },
+    { path: 'src/a.test.ts', additions: 100, deletions: 0, ranges: null },
+    { path: 'package-lock.json', additions: 900, deletions: 0, ranges: null },
   ];
   it('orderFilesForPrompt', () => {
     const o = orderFilesForPrompt(files);
@@ -106,6 +106,15 @@ describe('files', () => {
       'package-lock.json',
     ]);
     expect(o.map((f) => f.role)).toEqual(['core', 'core', 'tests', 'docs', 'boilerplate']);
+  });
+  it('U6: orderFilesForPrompt caps ranges per file, null stays null', () => {
+    const many = Array.from({ length: 25 }, (_, i) => ({ start: i * 10 + 1, end: i * 10 + 2 }));
+    const o = orderFilesForPrompt([
+      { path: 'src/a.ts', additions: 1, deletions: 0, ranges: many },
+      { path: 'src/b.ts', additions: 1, deletions: 0, ranges: null },
+    ]);
+    expect(o[0]!.ranges).toEqual(many.slice(0, 20));
+    expect(o[1]!.ranges).toBeNull();
   });
   it('briefTotals', () => {
     expect(briefTotals(files)).toEqual({ files: 5, additions: 1081, deletions: 10 });
@@ -138,6 +147,7 @@ describe('fitBriefInput', () => {
     role: 'core' as const,
     additions: 10 - i,
     deletions: 0,
+    ranges: null,
   }));
   const full: BriefPromptInput = {
     title: 'T',
@@ -227,6 +237,7 @@ describe('sanitizeBriefOutput', () => {
         ],
       },
       allowed,
+      new Map(),
     );
     expect(r.summary).toBe('x');
     expect(r.risks).toHaveLength(1);
@@ -236,6 +247,36 @@ describe('sanitizeBriefOutput', () => {
       { file: 'a.ts', line: 12, reason: 'core' },
     ]);
     expect(r.dropped).toEqual({ risks: 2, fileRefs: 2, focusItems: 3 });
+    expect(r.snapped).toBe(0);
+  });
+  it('U8: snaps focus lines to the nearest known range (AC-36, AC-37, EC-21)', () => {
+    const r = sanitizeBriefOutput(
+      {
+        summary: 's',
+        risks: [],
+        review_focus: [
+          { file: 'a.ts', line: 15, reason: 'r' },
+          { file: 'a.ts', line: 35, reason: 'r' },
+          { file: 'a.ts', line: 45, reason: 'r' },
+          { file: 'a.ts', line: 30, reason: 'r' },
+          { file: 'a.ts', line: 0, reason: 'r' },
+          { file: 'c.ts', line: 999, reason: 'r' },
+          { file: 'b.ts', line: 7, reason: 'r' },
+        ],
+      },
+      new Set(['a.ts', 'c.ts', 'b.ts']),
+      new Map([['a.ts', [{ start: 10, end: 20 }, { start: 50, end: 60 }]]]),
+    );
+    expect(r.review_focus.map((f) => [f.file, f.line])).toEqual([
+      ['a.ts', 15],
+      ['a.ts', 10],
+      ['a.ts', 50],
+      ['a.ts', 10],
+      ['c.ts', 999],
+      ['b.ts', 7],
+    ]);
+    expect(r.snapped).toBe(3);
+    expect(r.dropped.focusItems).toBe(1);
   });
   it('EC-5: everything dropped keeps the summary', () => {
     const r = sanitizeBriefOutput(
@@ -245,6 +286,7 @@ describe('sanitizeBriefOutput', () => {
         review_focus: [{ file: 'x', line: 1, reason: 'r' }],
       },
       allowed,
+      new Map(),
     );
     expect(r.risks).toEqual([]);
     expect(r.review_focus).toEqual([]);

@@ -38,6 +38,8 @@ export {
   BRIEF_PROMPT_VERSION,
   BriefModelOutput,
   buildBriefPrompt,
+  formatBriefRanges,
+  type BriefLineRange,
   type BriefPromptFile,
   type BriefPromptCaller,
   type BriefPromptInput,

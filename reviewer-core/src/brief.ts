@@ -15,7 +15,7 @@ import {
  * model-output schema. All untrusted text is defused, then wrapped.
  */
 
-export const BRIEF_PROMPT_VERSION = "brief-v1";
+export const BRIEF_PROMPT_VERSION = "brief-v2";
 
 /** Strict json_schema output. Structural mirror of shared `Risk`; `line` has no min (the server drops bad lines). */
 export const BriefModelOutput = z.object({
@@ -52,7 +52,9 @@ export const BriefModelOutput = z.object({
         line: z
           .number()
           .int()
-          .describe("Line number in the new version of the file."),
+          .describe(
+            "Line number in the new version of the file, inside one of the line ranges listed for that file.",
+          ),
         reason: z
           .string()
           .describe(
@@ -64,11 +66,19 @@ export const BriefModelOutput = z.object({
 });
 export type BriefModelOutput = z.infer<typeof BriefModelOutput>;
 
+/** New-file line numbers, 1 ≤ start ≤ end. */
+export interface BriefLineRange {
+  start: number;
+  end: number;
+}
+
 export interface BriefPromptFile {
   path: string;
   role: SmartDiffRole;
   additions: number;
   deletions: number;
+  /** Sorted, merged, capped by the caller; null → "ranges unavailable". */
+  ranges: readonly BriefLineRange[] | null;
 }
 export interface BriefPromptCaller {
   symbol: string;
@@ -99,10 +109,32 @@ const BRIEF_SYSTEM =
   "- risks: only things that can break. Each risk needs at least one file ref, copied exactly " +
   "from the changed files or callers lists.\n" +
   "- review_focus: only files from the changed files list; line is a line number in the new " +
-  "version of the file; order the items as a reviewer should read them.\n" +
+  "version of the file. When a file's entry lists line ranges after \"lines:\", line must lie " +
+  "inside one of those ranges; when it says \"lines: ranges unavailable\", any line ≥ 1 may be " +
+  "used. Order the items as a reviewer should read them.\n" +
   "- Never invent files or paths.\n" +
   "- Write all text in English, whatever language the sources use.\n" +
   "- Respond only with the requested JSON.";
+
+/** Ranges part of one file entry: "12-40, 88" or "ranges unavailable". Renders numbers only. */
+export function formatBriefRanges(
+  ranges: readonly BriefLineRange[] | null,
+): string {
+  const NONE = "ranges unavailable";
+  if (!ranges || ranges.length === 0) return NONE;
+  for (const r of ranges) {
+    if (
+      !Number.isSafeInteger(r.start) ||
+      !Number.isSafeInteger(r.end) ||
+      r.start < 1 ||
+      r.end < r.start
+    )
+      return NONE;
+  }
+  return ranges
+    .map((r) => (r.start === r.end ? `${r.start}` : `${r.start}-${r.end}`))
+    .join(", ");
+}
 
 const safe = (label: string, text: string): string =>
   wrapUntrusted(label, defuseDelimiters(text));
@@ -141,7 +173,10 @@ export function buildBriefPrompt(input: BriefPromptInput): ChatMessage[] {
       ? `; ${totals.files - files.length} smaller files not listed`
       : "";
   const fileLines = files
-    .map((f) => `- ${f.path} [${f.role}] +${f.additions} -${f.deletions}`)
+    .map(
+      (f) =>
+        `- ${f.path} [${f.role}] +${f.additions} -${f.deletions} lines: ${formatBriefRanges(f.ranges)}`,
+    )
     .join("\n");
   sections.push(
     `## Changed files\nTotals: ${totals.files} files, +${totals.additions} -${totals.deletions}${hidden}\n` +

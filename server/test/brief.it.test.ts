@@ -274,16 +274,20 @@ d('PR Brief (Testcontainers pg)', () => {
       .update(t.prFiles)
       .set({ patch: '@@ -1 +1 @@\n+HUNK_BODY_MARKER' })
       .where(eq(t.prFiles.prId, seededPrId));
-    const brief = await service.generateBrief(workspaceId, seededPrId);
-    const p = promptOf(reqs(llm)[0]!);
-    expect(p).toContain('Add rate limiting to public API endpoints');
-    expect(p).toContain('to prevent abuse from unauthenticated clients');
-    expect(p).toContain(INTENT_SENTENCE);
-    expect(p).toContain(brief.blast!.summary);
-    expect(p).toContain('src/api/public/webhooks.ts:12 handleWebhook');
-    expect(p).toContain('- src/middleware/ratelimit.ts [core] +84 -0');
-    expect(p).not.toContain('HUNK_BODY_MARKER');
-    expect(p).not.toContain('Add token-bucket rate limiter');
+    try {
+      const brief = await service.generateBrief(workspaceId, seededPrId);
+      const p = promptOf(reqs(llm)[0]!);
+      expect(p).toContain('Add rate limiting to public API endpoints');
+      expect(p).toContain('to prevent abuse from unauthenticated clients');
+      expect(p).toContain(INTENT_SENTENCE);
+      expect(p).toContain(brief.blast!.summary);
+      expect(p).toContain('src/api/public/webhooks.ts:12 handleWebhook');
+      expect(p).toContain('- src/middleware/ratelimit.ts [core] +84 -0 lines: 1');
+      expect(p).not.toContain('HUNK_BODY_MARKER');
+      expect(p).not.toContain('Add token-bucket rate limiter');
+    } finally {
+      await pg.handle.db.update(t.prFiles).set({ patch: null }).where(eq(t.prFiles.prId, seededPrId));
+    }
   });
 
   it('AC-18/19/NFR-1/EC-3/EC-12: specs trimmed, deduped, absent; files dropped; description cut', async () => {
@@ -345,11 +349,17 @@ d('PR Brief (Testcontainers pg)', () => {
         path: `src/generated/module-with-a-long-name-${String(i).padStart(4, '0')}.ts`,
         additions: i + 1,
         deletions: 0,
+        patch: undefined as string | undefined,
       }));
       const smallest = files[0]!.path;
+      files[0]!.patch = '@@ -90,2 +100,11 @@';
       const { prId: manyId } = await makePr({ files });
       const logs: Logs = [];
-      const llm = llmWith({ ...FIXTURE, risks: [risk([smallest], 'Dropped but changed')], review_focus: [] });
+      const llm = llmWith({
+        ...FIXTURE,
+        risks: [risk([smallest], 'Dropped but changed')],
+        review_focus: [{ file: smallest, line: 5, reason: 'Dropped from the prompt.' }],
+      });
       const { service } = svcWith({ llm: { openai: llm } });
       const b = await service.generateBrief(workspaceId, manyId, spyLogger(logs));
       const l = llmCalls(logs)[0]!.obj;
@@ -357,6 +367,8 @@ d('PR Brief (Testcontainers pg)', () => {
       expect(l.droppedFiles as number).toBeGreaterThan(0);
       expect(promptOf(reqs(llm)[0]!)).not.toContain(smallest);
       expect(b.risks.risks).toHaveLength(1);
+      // AC-38 / EC-12: trimming a file keeps its known ranges for snapping.
+      expect(b.review_focus).toEqual([{ file: smallest, line: 100, reason: 'Dropped from the prompt.' }]);
     }
   });
 
@@ -377,10 +389,11 @@ d('PR Brief (Testcontainers pg)', () => {
     for (const k of [
       'prId', 'provider', 'model', 'promptVersion', 'inputTokens', 'tokensIn', 'tokensOut', 'trimmed',
       'droppedSpecs', 'droppedCallers', 'droppedFiles', 'droppedRisks', 'droppedFileRefs',
-      'droppedFocusItems', 'durationMs', 'outcome',
+      'droppedFocusItems', 'snappedFocusItems', 'durationMs', 'outcome',
     ])
       expect(calls[0]!.obj).toHaveProperty(k);
     expect(calls[0]!.obj.outcome).toBe('ok');
+    expect(calls[0]!.obj.promptVersion).toBe('brief-v2');
     const all = JSON.stringify(logs);
     for (const s of ['TITLE_MARKER_77', 'BODY_MARKER_88', 'SPEC_MARKER_9a1', INTENT_SENTENCE, 'sk-test-fixture'])
       expect(all).not.toContain(s);
@@ -483,6 +496,7 @@ d('PR Brief (Testcontainers pg)', () => {
     expect(e.message).toBe('Brief generation failed.');
     expect(llmCalls(logs)).toHaveLength(1);
     expect(llmCalls(logs)[0]!.obj.outcome).toBe('failed');
+    expect(llmCalls(logs)[0]!.obj.snappedFocusItems).toBe(0);
     expect((await service.getBrief(workspaceId, prId))!.generated_at).toBe(first.generated_at);
     const e2 = await rejection(service.generateBrief(workspaceId, prId));
     expect(e2.code).toBe('brief_generation_failed'); // not 409: the lock was released
@@ -554,6 +568,138 @@ d('PR Brief (Testcontainers pg)', () => {
   });
 
   // The two cases below change the workspace's Risk Brief model; keep them last.
+  describe('changed line ranges (A1)', () => {
+    const RL = 'src/middleware/ratelimit.ts';
+    const lineOf = (p: string, path: string): string => {
+      const l = p.split('\n').find((x) => x.startsWith(`- ${path} `));
+      expect(l, path).toBeDefined();
+      return l!;
+    };
+    const focus = (...items: [string, number][]) => ({
+      ...FIXTURE,
+      review_focus: items.map(([file, line]) => ({ file, line, reason: 'Because.' })),
+    });
+    const RANGE_MARKERS = ['FN_CTX_MARKER', 'CTX_MARKER', 'DEL_MARKER', 'ADD_MARKER', 'HDR_MARKER', 'EVIL_HDR_MARKER', 'BIG_MARKER'];
+    const logsText = (logs: Logs): string => JSON.stringify(logs);
+    const allLogs: Logs = [];
+
+    it('21: ranges from pr_files, ranges unavailable without a patch, no patch text (AC-17/32/34/39, NFR-3/5)', async () => {
+      const patch =
+        '@@ -1,2 +1,3 @@ FN_CTX_MARKER\n CTX_MARKER\n-DEL_MARKER\n+ADD_MARKER\n+x\n@@ -40 +41,2 @@ function HDR_MARKER()\n+y\n+z';
+      const { prId } = await makePr({
+        files: [
+          { path: RL, additions: 84, deletions: 0, patch },
+          { path: 'src/config.ts', additions: 4, deletions: 0 },
+        ],
+      });
+      const llm = llmWith();
+      const logs: Logs = [];
+      const { service } = svcWith({ llm: { openai: llm } });
+      await service.generateBrief(workspaceId, prId, spyLogger(logs));
+      allLogs.push(...logs);
+      const p = promptOf(reqs(llm)[0]!);
+      expect(p).toContain(`- ${RL} [core] +84 -0 lines: 1-3, 41-42`);
+      expect(lineOf(p, 'src/config.ts').endsWith('lines: ranges unavailable')).toBe(true);
+      for (const m of RANGE_MARKERS) expect(p).not.toContain(m);
+      for (const l of p.split('\n').filter((x) => x.includes(' lines: '))) {
+        expect(l.slice(l.lastIndexOf(' lines: ') + 8)).toMatch(/^(ranges unavailable|[0-9, -]+)$/);
+      }
+    });
+
+    it('22: no / malformed / oversized / empty patches → ranges unavailable (EC-17..20)', async () => {
+      const big = '@@ -1 +1,5 @@\n' + '+BIG_MARKER'.repeat(Math.ceil(1_000_001 / 11)).slice(0, 1_000_001 - 14);
+      expect(big.length).toBe(1_000_001);
+      const { prId } = await makePr({
+        files: [
+          { path: 'a.ts', additions: 1, deletions: 0, patch: '@@ -1 +1 @@\n+a\n@@ -x +5 @@ EVIL_HDR_MARKER\n+b' },
+          { path: 'b.ts', additions: 1, deletions: 0, patch: big },
+          { path: 'c.ts', additions: 1, deletions: 0, patch: '@@ -1,4 +0,0 @@\n-a\n-b\n-c\n-d' },
+          { path: 'd.ts', additions: 1, deletions: 0 },
+        ],
+      });
+      const llm = llmWith();
+      const logs: Logs = [];
+      const { service } = svcWith({ llm: { openai: llm } });
+      await service.generateBrief(workspaceId, prId, spyLogger(logs));
+      allLogs.push(...logs);
+      const p = promptOf(reqs(llm)[0]!);
+      for (const f of ['a.ts', 'b.ts', 'c.ts', 'd.ts'])
+        expect(lineOf(p, f).endsWith('lines: ranges unavailable'), f).toBe(true);
+      expect(p).not.toContain('EVIL_HDR_MARKER');
+      expect(p).not.toContain('BIG_MARKER');
+      expect(logsText(logs)).not.toMatch(/EVIL_HDR_MARKER|BIG_MARKER/);
+    });
+
+    it('23: only 20 ranges are listed, all 25 count for snapping (AC-33, EC-22)', async () => {
+      const patch = Array.from({ length: 25 }, (_, k) => `@@ -${10 * k + 1},2 +${10 * k + 1},2 @@\n+x\n+y`).join('\n');
+      const { prId } = await makePr({ files: [{ path: 'big.ts', additions: 50, deletions: 0, patch }] });
+      const llm = llmWith(focus(['big.ts', 221], ['big.ts', 205]));
+      const { service } = svcWith({ llm: { openai: llm } });
+      const b = await service.generateBrief(workspaceId, prId);
+      const l = lineOf(promptOf(reqs(llm)[0]!), 'big.ts');
+      expect(l).toContain('lines: 1-2, 11-12');
+      expect(l.endsWith('191-192')).toBe(true);
+      expect(l).not.toContain('201-202');
+      expect(b.review_focus.map((f) => f.line)).toEqual([221, 201]);
+    });
+
+    it('24: snapping, duplicates kept, dropped vs snapped counts (AC-36, AC-37, EC-21, AC-24)', async () => {
+      const patch = '@@ -10,11 +10,11 @@\n+a\n@@ -50,11 +50,11 @@\n+b';
+      const { prId } = await makePr({
+        files: [
+          { path: RL, additions: 84, deletions: 0, patch },
+          { path: 'src/config.ts', additions: 4, deletions: 0 },
+        ],
+      });
+      const llm = llmWith(
+        focus([RL, 15], [RL, 35], [RL, 45], [RL, 0], ['src/config.ts', 999], ['src/jobs/cleanup.ts', 7], [RL, 30]),
+      );
+      const logs: Logs = [];
+      const { service } = svcWith({ llm: { openai: llm } });
+      const b = await service.generateBrief(workspaceId, prId, spyLogger(logs));
+      allLogs.push(...logs);
+      expect(b.review_focus.map((f) => f.line)).toEqual([15, 10, 50, 999, 7, 10]);
+      const call = llmCalls(logs)[0]!.obj;
+      expect(call.snappedFocusItems).toBe(3);
+      expect(call.droppedFocusItems).toBe(1);
+      expect(PrBriefResponse.safeParse({ ...b, stale: false }).success).toBe(true);
+    });
+
+    it('25: git diff fallback supplies ranges (AC-39, EC-17, EC-20)', async () => {
+      const diff = [
+        'diff --git a/src/config.ts b/src/config.ts',
+        '--- a/src/config.ts',
+        '+++ b/src/config.ts',
+        '@@ -10,3 +10,4 @@',
+        ' a',
+        '+b',
+        '@@ -40,2 +41,0 @@',
+        '-c',
+        '-d',
+        'diff --git a/src/empty.ts b/src/empty.ts',
+        '--- a/src/empty.ts',
+        '+++ b/src/empty.ts',
+      ].join('\n');
+      const { prId } = await makePr({ files: null });
+      const llm = llmWith(focus(['src/config.ts', 30]));
+      const { service } = svcWith({ llm: { openai: llm }, git: new MockGitClient({ diff }) });
+      const logs: Logs = [];
+      const b = await service.generateBrief(workspaceId, prId, spyLogger(logs));
+      allLogs.push(...logs);
+      const p = promptOf(reqs(llm)[0]!);
+      expect(lineOf(p, 'src/config.ts').endsWith('lines: 10-13')).toBe(true);
+      expect(lineOf(p, 'src/empty.ts').endsWith('lines: ranges unavailable')).toBe(true);
+      expect(b.review_focus.map((f) => f.line)).toEqual([10]);
+    });
+
+    it('26: logs carry no patch text and no hunk headers (NFR-4, NFR-5)', () => {
+      expect(allLogs.length).toBeGreaterThan(0);
+      const all = logsText(allLogs);
+      for (const m of RANGE_MARKERS) expect(all).not.toContain(m);
+      expect(all).not.toContain('@@');
+    });
+  });
+
   it('EC-6 + AC-16: missing key → 409 naming the key; feature model override routes the call', async () => {
     const { prId } = await makePr();
     const first = await svcWith({ llm: { openai: llmWith() } }).service.generateBrief(workspaceId, prId);

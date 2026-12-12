@@ -14,3 +14,7 @@ export const PROVIDER_KEY_NAME: Record<'openai' | 'anthropic' | 'openrouter', st
   anthropic: 'ANTHROPIC_API_KEY',
   openrouter: 'OPENROUTER_API_KEY',
 };
+/** Ranges listed per file in the prompt (AC-33); all known ranges still count for snapping. */
+export const BRIEF_MAX_RANGES_PER_FILE = 20;
+/** Patches longer than this are not parsed (EC-19, NFR-6). */
+export const BRIEF_MAX_PATCH_CHARS = 1_000_000;

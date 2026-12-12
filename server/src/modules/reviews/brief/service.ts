@@ -4,6 +4,7 @@ import {
   BRIEF_PROMPT_VERSION,
   BriefModelOutput,
   buildBriefPrompt,
+  type BriefLineRange,
   type BriefPromptInput,
 } from '@devdigest/reviewer-core';
 import type { Container } from '../../../platform/container.js';
@@ -36,6 +37,7 @@ import {
   type BriefChangedFile,
   type BriefTrimmedSection,
 } from './helpers.js';
+import { rangesFromHunks, rangesFromPatch } from './ranges.js';
 
 const FEATURE = 'risk_brief' as const;
 
@@ -178,7 +180,7 @@ export class BriefService {
       droppedCallers: fit.droppedCallers,
       droppedFiles: fit.droppedFiles,
     };
-    const zero = { tokensIn: 0, tokensOut: 0, droppedRisks: 0, droppedFileRefs: 0, droppedFocusItems: 0 };
+    const zero = { tokensIn: 0, tokensOut: 0, droppedRisks: 0, droppedFileRefs: 0, droppedFocusItems: 0, snappedFocusItems: 0 };
 
     let res;
     try {
@@ -207,12 +209,16 @@ export class BriefService {
       throw this.failed();
     }
 
+    // Known ranges come from the full changed list, never from the trimmed prompt (AC-38, EC-22).
+    const knownRanges = new Map<string, BriefLineRange[]>();
+    for (const f of changed) if (f.ranges) knownRanges.set(f.path, f.ranges);
     const clean = sanitizeBriefOutput(
       res.data,
       allowedBriefFiles(
         changed.map((f) => f.path),
         blast,
       ),
+      knownRanges,
     );
     const modelStep = {
       tokensIn: res.tokensIn,
@@ -220,6 +226,7 @@ export class BriefService {
       droppedRisks: clean.dropped.risks,
       droppedFileRefs: clean.dropped.fileRefs,
       droppedFocusItems: clean.dropped.focusItems,
+      snappedFocusItems: clean.snapped,
     };
     const candidate = {
       summary: clean.summary,
@@ -279,7 +286,14 @@ export class BriefService {
     const add = (f: BriefChangedFile): void => {
       if (f.path && !byPath.has(f.path)) byPath.set(f.path, f);
     };
-    for (const f of await this.repo.getPrFiles(prId)) add(f);
+    for (const f of await this.repo.getPrFiles(prId)) {
+      add({
+        path: f.path,
+        additions: f.additions,
+        deletions: f.deletions,
+        ranges: rangesFromPatch(f.patch),
+      });
+    }
     if (byPath.size === 0) {
       try {
         const diff = await this.container.git.diff(
@@ -287,15 +301,18 @@ export class BriefService {
           pull.base,
           pull.headSha,
         );
-        for (const f of diff.files) add(f);
+        for (const f of diff.files) {
+          add({
+            path: f.path,
+            additions: f.additions,
+            deletions: f.deletions,
+            ranges: rangesFromHunks(f.hunks),
+          });
+        }
       } catch {
         /* no files */
       }
     }
-    return [...byPath.values()].map((f) => ({
-      path: f.path,
-      additions: f.additions,
-      deletions: f.deletions,
-    }));
+    return [...byPath.values()];
   }
 }

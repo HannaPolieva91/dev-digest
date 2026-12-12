@@ -7,6 +7,7 @@ import type {
 } from '@devdigest/shared';
 import {
   buildBriefPrompt,
+  type BriefLineRange,
   type BriefModelOutput,
   type BriefPromptCaller,
   type BriefPromptFile,
@@ -15,7 +16,8 @@ import {
 } from '@devdigest/reviewer-core';
 import { classifyFile } from '../smart-diff/classify.js';
 import { ROLE_ORDER } from '../smart-diff/constants.js';
-import { UNKNOWN_HEAD_SHA } from './constants.js';
+import { BRIEF_MAX_RANGES_PER_FILE, UNKNOWN_HEAD_SHA } from './constants.js';
+import { capRanges, snapFocusLine } from './ranges.js';
 
 /** Pure helpers of the PR Brief: no IO, no DB, no model. */
 
@@ -23,6 +25,8 @@ export interface BriefChangedFile {
   path: string;
   additions: number;
   deletions: number;
+  /** All known ranges, sorted and merged; null = none known (EC-17…EC-20). Never empty. */
+  ranges: BriefLineRange[] | null;
 }
 export type BriefTrimmedSection = 'specs' | 'description' | 'callers' | 'files';
 
@@ -86,7 +90,13 @@ export function orderFilesForPrompt(files: readonly BriefChangedFile[]): BriefPr
         b.additions + b.deletions - (a.additions + a.deletions) ||
         (a.path < b.path ? -1 : a.path > b.path ? 1 : 0),
     )
-    .map((f) => ({ path: f.path, role: f.role, additions: f.additions, deletions: f.deletions }));
+    .map((f) => ({
+      path: f.path,
+      role: f.role,
+      additions: f.additions,
+      deletions: f.deletions,
+      ranges: f.ranges ? capRanges(f.ranges, BRIEF_MAX_RANGES_PER_FILE) : null,
+    }));
 }
 
 export function briefTotals(files: readonly BriefChangedFile[]): {
@@ -180,6 +190,7 @@ export interface SanitizedBriefOutput {
   risks: Risk[];
   review_focus: ReviewFocusItem[];
   dropped: { risks: number; fileRefs: number; focusItems: number };
+  snapped: number;
 }
 
 const clean = (s: string): string => s.replaceAll('\0', '').trim();
@@ -188,7 +199,9 @@ const clean = (s: string): string => s.replaceAll('\0', '').trim();
 export function sanitizeBriefOutput(
   out: BriefModelOutput,
   allowed: ReadonlySet<string>,
+  knownRanges: ReadonlyMap<string, readonly BriefLineRange[]>,
 ): SanitizedBriefOutput {
+  let snapped = 0;
   const dropped = { risks: 0, fileRefs: 0, focusItems: 0 };
   const risks: Risk[] = [];
   for (const r of out.risks) {
@@ -221,9 +234,12 @@ export function sanitizeBriefOutput(
       dropped.focusItems++;
       continue;
     }
-    review_focus.push({ file, line: f.line, reason });
+    const ranges = knownRanges.get(file);
+    const line = ranges ? snapFocusLine(f.line, ranges) : f.line;
+    if (line !== f.line) snapped++;
+    review_focus.push({ file, line, reason });
   }
-  return { summary: clean(out.summary), risks, review_focus, dropped };
+  return { summary: clean(out.summary), risks, review_focus, dropped, snapped };
 }
 
 export function briefMissingInputs(present: {
