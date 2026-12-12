@@ -37,6 +37,7 @@ extra slots are omitted, so `assemblePrompt` simply leaves those sections out.
 ## Public API
 
 Exported from `src/index.ts`: `assemblePrompt` / `wrapUntrusted` (prompt),
+`buildBriefPrompt` / `BriefModelOutput` / `BRIEF_PROMPT_VERSION` (PR Brief prompt + strict output schema),
 `buildIntentPrompt` / `formatIntentBlock` / `IntentResult` / `INTENT_PROMPT_VERSION`
 (PR intent; `ReviewInput.intent` fills the `## PR intent` slot after the PR description),
 `groundFindings` / `groundingSummary` (grounding), `toJsonSchema` / `extractJson`

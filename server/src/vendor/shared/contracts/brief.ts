@@ -143,10 +143,33 @@ export const SmartDiff = z.object({
 export type SmartDiff = z.infer<typeof SmartDiff>;
 
 // ---- Composed PR Brief (pr_brief.json) ----
+export const BriefMissingInput = z.enum(['intent', 'blast', 'specs']);
+export type BriefMissingInput = z.infer<typeof BriefMissingInput>;
+
+export const ReviewFocusItem = z.object({
+  file: z.string().min(1),
+  line: z.number().int().min(1),
+  reason: z.string().min(1),
+});
+export type ReviewFocusItem = z.infer<typeof ReviewFocusItem>;
+
 export const PrBrief = z.object({
-  intent: Intent,
-  blast: BlastRadius,
-  risks: Risks,
-  history: PrHistory,
+  summary: z.string().min(1),
+  intent: Intent.nullable(),
+  blast: BlastRadius.nullable(),
+  risks: Risks.refine((r) => r.risks.every((risk) => risk.file_refs.length > 0), {
+    message: 'every risk needs at least one file ref',
+  }),
+  review_focus: z.array(ReviewFocusItem),
+  history: PrHistory.optional(),
+  head_sha: z.string().min(1), // PR head at generation, or 'unknown' (EC-16)
+  generated_at: z.string().datetime({ offset: true }),
+  missing_inputs: z
+    .array(BriefMissingInput)
+    .refine((v) => new Set(v).size === v.length, { message: 'missing_inputs must be unique' }),
 });
 export type PrBrief = z.infer<typeof PrBrief>;
+
+/** GET/POST /pulls/:id/brief — stored brief + `stale`, computed on read, never stored. */
+export const PrBriefResponse = PrBrief.extend({ stale: z.boolean() });
+export type PrBriefResponse = z.infer<typeof PrBriefResponse>;

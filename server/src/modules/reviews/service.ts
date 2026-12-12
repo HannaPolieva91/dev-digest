@@ -2,6 +2,7 @@ import type { Container } from '../../platform/container.js';
 import type {
   FindingActionKind,
   IntentPending,
+  PrBriefResponse,
   PrIntentResponse,
   RunEventKind,
   RunTrace,
@@ -13,6 +14,7 @@ import { ReviewRepository } from './repository.js';
 import { type ReviewDto, type ReviewDtoFinding } from './helpers.js';
 import { ReviewRunExecutor, type Logger } from './run-executor.js';
 import { IntentService } from './intent/service.js';
+import { BriefService } from './brief/service.js';
 import { SmartDiffService } from './smart-diff/service.js';
 import { actOnFinding as actOnFindingImpl } from './findings.js';
 import { reviewToDto } from './helpers.js';
@@ -42,12 +44,15 @@ export class ReviewService {
   readonly intents: IntentService;
   /** Roles + finding lines per file; repository only, no model access. */
   readonly smartDiff: SmartDiffService;
+  /** PR Brief: stored read + one structured model call; one per app (holds the in-flight lock). */
+  readonly briefs: BriefService;
 
   constructor(private container: Container) {
     this.repo = new ReviewRepository(container.db);
     this.agents = container.agentsRepo;
     this.intents = new IntentService(container, this.repo);
     this.smartDiff = new SmartDiffService(this.repo);
+    this.briefs = new BriefService(container, this.repo);
     this.executor = new ReviewRunExecutor(container, this.repo, this.agents, this.intents);
   }
 
@@ -79,6 +84,16 @@ export class ReviewService {
   /** Force a fresh intent derivation. */
   async refreshIntent(workspaceId: string, prId: string, logger?: Logger): Promise<IntentPending> {
     return this.intents.refresh(workspaceId, prId, logger);
+  }
+
+  /** Stored PR brief with `stale`; null when none (no model call). */
+  async getBrief(workspaceId: string, prId: string, logger?: Logger): Promise<PrBriefResponse | null> {
+    return this.briefs.get(workspaceId, prId, logger);
+  }
+
+  /** Generate (or regenerate) the PR brief: one model call. */
+  async generateBrief(workspaceId: string, prId: string, logger?: Logger): Promise<PrBriefResponse> {
+    return this.briefs.generate(workspaceId, prId, logger);
   }
 
   /** Delete a whole review run (one agent's pass) + its findings (cascade). */

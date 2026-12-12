@@ -33,6 +33,16 @@ export {
   type IntentPromptInput,
 } from './intent.js';
 
+// PR Brief: prompt + strict model-output schema.
+export {
+  BRIEF_PROMPT_VERSION,
+  BriefModelOutput,
+  buildBriefPrompt,
+  type BriefPromptFile,
+  type BriefPromptCaller,
+  type BriefPromptInput,
+} from './brief.js';
+
 // Citation grounding — the mandatory mechanical gate for diff findings.
 export { groundFindings, groundingSummary, type GroundingResult } from './grounding.js';
 

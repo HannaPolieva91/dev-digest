@@ -22,6 +22,8 @@ export function CodeLine({
   commenting,
   lineFindings,
   findingApi,
+  focusRef,
+  focused,
 }: {
   ln: Line;
   path: string;
@@ -29,6 +31,9 @@ export function CodeLine({
   commenting?: DiffCommentApi;
   lineFindings?: FindingRecord[];
   findingApi?: DiffFindingApi;
+  /** Deep-link target row: receives the ref used for scrolling and gets highlighted. */
+  focusRef?: React.Ref<HTMLDivElement>;
+  focused?: boolean;
 }) {
   const t = useTranslations("shell");
   const [hover, setHover] = React.useState(false);
@@ -49,7 +54,8 @@ export function CodeLine({
 
   return (
     <div
-      style={cs.rowWrap}
+      ref={focusRef}
+      style={focused ? { ...cs.rowWrap, ...s.focusedLine } : cs.rowWrap}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
     >

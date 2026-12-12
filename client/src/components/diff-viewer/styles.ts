@@ -36,6 +36,13 @@ export const s = {
     padding: "8px 0",
     background: "var(--bg-surface)",
   } satisfies CSSProperties,
+  focusedLine: { outline: "1px solid var(--accent)", outlineOffset: -1 } satisfies CSSProperties,
+  focusNote: {
+    padding: "6px 12px",
+    fontSize: 12,
+    color: "var(--text-muted)",
+    borderBottom: "1px solid var(--border)",
+  } satisfies CSSProperties,
   noDiff: {
     padding: "14px 18px",
     fontSize: 13,
