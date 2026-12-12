@@ -33,8 +33,17 @@ export function wrapUntrusted(label: string, content: string): string {
   return `<untrusted source="${label}">\n${safe}\n</untrusted>`;
 }
 
-/** Start of a closing `skill` / `untrusted` tag: any case, any spacing, even if never closed. */
-const CLOSING_DELIMITER_RE = /<\s*\/\s*(?=(?:skill|untrusted)\b)/gi;
+/**
+ * Start of an opening or closing `skill` / `untrusted` tag: any case, any
+ * spacing, even if never closed. Opening tags are matched too so repo content
+ * can't forge a trusted-looking block.
+ */
+const CLOSING_DELIMITER_RE = /<\s*(?:\/\s*)?(?=(?:skill|untrusted)\b)/gi;
+
+/** Neutralise delimiter tags in untrusted text: `</x` → `<\/x`, `<x` → `<\x`. */
+function defuseDelimiters(text: string): string {
+  return text.replace(CLOSING_DELIMITER_RE, (m) => (m.includes('/') ? '<\\/' : '<\\'));
+}
 
 /** A user-authored skill, resolved by the caller (DB in the studio). */
 export interface SkillPart {
@@ -55,7 +64,7 @@ export function formatSkill(skill: SkillPart): string {
   const name = skill.name.replace(/["<>\n\r]/g, '').trim() || 'skill';
   // Any closing skill/untrusted tag, whatever its case or inner spacing
   // (</SKILL>, </skill >, < / untrusted>), is defused the same way.
-  const escape = (text: string) => text.replace(CLOSING_DELIMITER_RE, '<\\/');
+  const escape = defuseDelimiters;
   const description = skill.description?.trim();
   const head = description ? `Apply when: ${escape(description)}\n\n` : '';
   return `<skill name="${name}">\n${head}${escape(skill.body.trim())}\n</skill>`;
@@ -67,9 +76,14 @@ export interface SpecPart {
   content: string;
 }
 
-/** Path → safe `source="…"` label: drops quotes, angle brackets and C0/DEL control chars. */
+const MAX_SPEC_LABEL_CHARS = 200;
+
+/** Path → safe `source="…"` label: path-safe charset only, capped in length. */
 function specLabel(path: string, index: number): string {
-  const label = path.replace(/["<>\u0000-\u001f\u007f]/g, '').trim();
+  const label = path
+    .replace(/[^\p{L}\p{N}._\-/ @+()[\]~]/gu, '')
+    .trim()
+    .slice(0, MAX_SPEC_LABEL_CHARS);
   return label || `spec-${index}`;
 }
 
@@ -83,7 +97,7 @@ export function formatSpecsBlock(
   specs: readonly (string | SpecPart)[] | undefined,
 ): string | undefined {
   if (!specs || specs.length === 0) return undefined;
-  const defuse = (text: string) => text.replace(CLOSING_DELIMITER_RE, '<\\/');
+  const defuse = defuseDelimiters;
   return specs
     .map((s, i) =>
       typeof s === 'string'
