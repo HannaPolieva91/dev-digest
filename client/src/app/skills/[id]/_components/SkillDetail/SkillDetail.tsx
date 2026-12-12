@@ -11,6 +11,7 @@ import { SKILL_TYPE_COLOR } from "@/lib/skills";
 import type { SkillTab } from "../../../constants";
 import type { SkillDraft } from "../../_hooks/useSkillDraft";
 import { ConfigTab } from "./_components/ConfigTab";
+import { ContextTab } from "./_components/ContextTab";
 import { PreviewTab } from "./_components/PreviewTab";
 import { VersionsTab } from "./_components/VersionsTab";
 import { TABS } from "./constants";
@@ -51,6 +52,7 @@ export function SkillDetail({
         {tab === "config" && <ConfigTab skill={skill} edits={edits} />}
         {tab === "preview" && <PreviewTab skill={skill} />}
         {tab === "versions" && <VersionsTab skill={skill} />}
+        {tab === "context" && <ContextTab skill={skill} />}
       </div>
     </div>
   );

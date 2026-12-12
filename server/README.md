@@ -80,6 +80,7 @@ flowchart TB
     repoIntel["repo-intel<br/>/repos/:id/index-state · /resync"]
     blast["blast<br/>/pulls/:id/blast"]
     conventions["conventions<br/>/repos/:id/conventions · /conventions/extract · /conventions/:id"]
+    projectContext["project-context<br/>/repos/:id/context · /repos/:id/context/doc<br/>/agents/:id/context · /skills/:id/context (GET, PUT)"]
   end
   subgraph Platform["Platform"]
     settings["settings<br/>/settings · /providers"]

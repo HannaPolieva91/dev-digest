@@ -16,6 +16,8 @@ export {
   assemblePrompt,
   wrapUntrusted,
   formatSkill,
+  formatSpecsBlock,
+  type SpecPart,
   type SkillPart,
   type PromptParts,
   type AssembledPrompt,

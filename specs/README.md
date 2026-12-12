@@ -150,6 +150,8 @@ checks the requirement → task → test → commit matrix.
 
 ## Index
 
-_No cross-module specs yet._ Older cross-module specs still live in their main module:
+- [Project Context — attach repo docs to agents and skills (N6)](2026-12-12-project-context.md) — server + client (+ reviewer-core, pending Q4) · draft
+
+Older cross-module specs still live in their main module:
 
 - [Conventions Extractor](../server/specs/conventions-extractor.md) — server + client

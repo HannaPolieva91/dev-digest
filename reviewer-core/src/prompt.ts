@@ -61,6 +61,38 @@ export function formatSkill(skill: SkillPart): string {
   return `<skill name="${name}">\n${head}${escape(skill.body.trim())}\n</skill>`;
 }
 
+/** A project doc (repo-controlled, untrusted) labelled with its repo-relative path. */
+export interface SpecPart {
+  path: string;
+  content: string;
+}
+
+/** Path → safe `source="…"` label: drops quotes, angle brackets and C0/DEL control chars. */
+function specLabel(path: string, index: number): string {
+  const label = path.replace(/["<>\u0000-\u001f\u007f]/g, '').trim();
+  return label || `spec-${index}`;
+}
+
+/**
+ * The exact `## Project context` slot text, or undefined when there is nothing
+ * to inject. Each entry is its own untrusted block; plain strings keep the
+ * `spec-N` label, a SpecPart is labelled with its path. Content is defused with
+ * CLOSING_DELIMITER_RE first so no closing tag (any case/spacing) survives.
+ */
+export function formatSpecsBlock(
+  specs: readonly (string | SpecPart)[] | undefined,
+): string | undefined {
+  if (!specs || specs.length === 0) return undefined;
+  const defuse = (text: string) => text.replace(CLOSING_DELIMITER_RE, '<\\/');
+  return specs
+    .map((s, i) =>
+      typeof s === 'string'
+        ? wrapUntrusted(`spec-${i}`, defuse(s))
+        : wrapUntrusted(specLabel(s.path, i), defuse(s.content)),
+    )
+    .join('\n\n');
+}
+
 /** Cap the PR description so a huge author body can't blow the token budget. */
 const MAX_PR_DESCRIPTION_CHARS = 4000;
 
@@ -71,8 +103,8 @@ export interface PromptParts {
   skills?: string[];
   /** Relevant memory items (trusted, curated). */
   memory?: string[];
-  /** Project-context spec chunks (untrusted content). */
-  specs?: string[];
+  /** Project-context docs (untrusted content): plain strings or path-labelled parts. */
+  specs?: (string | SpecPart)[];
   /**
    * Repo skeleton / map (T3): top-ranked symbols by signature, token-budgeted.
    * Untrusted (derived from repo code) — delimiter-wrapped. Rendered before
@@ -125,10 +157,7 @@ export function assemblePrompt(parts: PromptParts): AssembledPrompt {
     parts.memory && parts.memory.length > 0
       ? parts.memory.map((m) => `- ${m}`).join('\n')
       : undefined;
-  const specsBlock =
-    parts.specs && parts.specs.length > 0
-      ? parts.specs.map((s, i) => wrapUntrusted(`spec-${i}`, s)).join('\n\n')
-      : undefined;
+  const specsBlock = formatSpecsBlock(parts.specs);
 
   const prDescription =
     parts.prDescription && parts.prDescription.trim().length > 0

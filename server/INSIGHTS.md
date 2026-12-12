@@ -31,7 +31,9 @@ Entry: `- YYYY-MM-DD — <insight>. Why: <reason>. Ref: path/to/file.ts:42 (symb
 ## Recurring Errors & Fixes
 - 2026-11-29 — A regex ending in `\s*(.*)$` on uploaded text backtracks quadratically when a line holds U+2028 (150k chars ≈ 35 s, blocks the server); match only the prefix, slice the rest, and fuzz every parser regex, not just the reported one. Why: `.` stops at U+2028, so `$` fails at every `\s*` position. Ref: server/src/modules/skills/import.ts:60 (splitFrontmatter)
 - 2026-11-29 — A review run is terminal in agent_runs before its trace is saved, so a test that waits only with waitForPrRuns can read an empty trace (flaky); use waitForTrace from server/test/helpers/runs.ts. Why: completeAgentRun runs before saveRunTrace. Ref: server/src/modules/reviews/run-executor.ts:312 (ReviewRunExecutor, saveRunTrace)
+- 2026-12-12 — Default parallel `vitest run .it.test` (13 files) fails 1-2 random tests (e.g. reviews.it "dual-provider… anthropic" sees reviews[0] undefined) because waitForPrRuns gives up after 10 s while runs take 4-13 s under Testcontainers contention; `--maxWorkers=3` passes all 85. Why: the failing test differs per run, so it looks like a logic bug. Ref: server/test/helpers/runs.ts:19 (waitForPrRuns)
 
 ## Session Notes
+- 2026-12-12 — Project Context (specs/2026-12-12-project-context.md) shipped in waves 0-2; a live review run could not be verified because server/.env has no LLM key and the seeded acme/payments-api has clonePath null, so only the cloned HannaPolieva91/dev-digest repo works for live checks. Why: a future live check needs a key and a cloned repo up front. Ref: server/src/db/seed.ts:90 (clonePath)
 
 ## Open Questions
