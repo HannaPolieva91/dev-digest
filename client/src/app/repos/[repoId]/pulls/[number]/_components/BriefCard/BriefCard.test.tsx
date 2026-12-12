@@ -49,14 +49,15 @@ function makeBrief(over: Partial<PrBriefResponse> = {}): PrBriefResponse {
 }
 
 function renderCard() {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false, retryDelay: 0 } } });
+  const view = render(
     <QueryClientProvider client={qc}>
       <NextIntlClientProvider locale="en" messages={{ brief }}>
         <BriefCard prId={PR_ID} repoId="r1" prNumber={482} />
       </NextIntlClientProvider>
     </QueryClientProvider>,
   );
+  return { ...view, qc };
 }
 
 beforeEach(() => {
@@ -131,5 +132,24 @@ describe("BriefCard", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Refresh brief" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("OPENAI_API_KEY");
+  });
+
+  it("keeps the shown brief when a background refetch fails, and shows the load error only without a brief", async () => {
+    get.mockResolvedValueOnce(makeBrief());
+    const { qc } = renderCard();
+    expect(await screen.findByText("Adds rate limiting to public webhooks.")).toBeInTheDocument();
+
+    get.mockRejectedValue(new ApiError("boom", 500, "internal_error"));
+    await qc.refetchQueries();
+    await waitFor(() => expect(get.mock.calls.length).toBeGreaterThanOrEqual(2)); // the hook retries once itself
+    expect(screen.getByText("Adds rate limiting to public webhooks.")).toBeInTheDocument();
+    expect(screen.queryByText("Couldn't load the brief.")).toBeNull();
+
+    cleanup();
+    get.mockReset();
+    get.mockRejectedValue(new ApiError("boom", 500, "internal_error"));
+    renderCard();
+    expect(await screen.findByText("Couldn't load the brief.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
   });
 });

@@ -40,7 +40,8 @@ export function BriefCard({ prId, repoId, prNumber }: BriefCardProps) {
   );
 
   let body: React.ReactNode;
-  if (query.error) {
+  // A failed background refetch keeps the cached brief on screen; the error replaces it only when there is none.
+  if (query.error && !brief) {
     body = (
       <div style={s.statusText}>
         <span>{t("card.loadFailed")}</span>
