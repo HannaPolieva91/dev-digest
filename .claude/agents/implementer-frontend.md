@@ -83,7 +83,8 @@ The existing tests must pass. Write new tests where the card asks for them (acce
 risks, UI states), unless the coordinator says this iteration has no tests. Never weaken or delete a test to get green. Run:
 
 - **After each task:** `cd client && pnpm typecheck && pnpm exec vitest related --run <changed files>`
-- **Once, at the end of your task or chain:** `cd client && pnpm test`
+- **Once, at the end of your task or chain:** `cd client && pnpm test` — skip it when the
+  coordinator says `Full suite: coordinator` (`/impl` runs it once per wave for everyone)
 - plus the commands on your task card
 
 Capture the exit code right after each command (`; echo "exit=$?"`) and keep only the summary

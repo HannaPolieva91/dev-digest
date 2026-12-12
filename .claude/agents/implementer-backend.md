@@ -84,7 +84,8 @@ risks), unless the coordinator says this iteration has no tests. Never weaken or
 - **After each task** (fast loop): `cd server && pnpm typecheck && pnpm exec vitest related --run <changed files> && pnpm arch:check`;
   reviewer-core: `cd reviewer-core && npm run typecheck && npm test`, then `cd ../server && pnpm typecheck` if an export changed;
   mcp-server: `cd mcp-server && pnpm typecheck && pnpm arch:check && pnpm test`.
-- **Once, at the end of your task or chain** (full suite):
+- **Once, at the end of your task or chain** (full suite) — skip it when the coordinator says
+  `Full suite: coordinator` (`/impl` runs it once per wave for everyone):
   `cd server && pnpm exec vitest run --exclude '**/*.it.test.ts'`, and `pnpm exec vitest run .it.test`
   if the DB schema or a repository changed and Docker is running.
 - plus the commands on your task card.

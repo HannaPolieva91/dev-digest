@@ -117,7 +117,7 @@ const PROFILES = {
       'server/src/modules/*/README.md',
     deny: [
       ...SHARED_DENY,
-      [/^docs\/plans\//i, 'development plans (planner only)'],
+      [/^docs\/plans\//i, 'development plans (implementation-planner only)'],
       [/^docs\/agent-prompts\/(?!README\.md$)/i, 'built-in agent prompt bodies (they mirror seed code)'],
       [/(^|\/)SKILL\.md$/i, 'skills'],
     ],
@@ -128,6 +128,14 @@ const PROFILES = {
       /^(client|server|reviewer-core|mcp-server|e2e)\/docs\/.+\.md$/,
       /^(client|server|reviewer-core)\/specs\/.+\.md$/,
       /^server\/src\/modules\/[^/]+\/README\.md$/,
+    ],
+  },
+  'spec-creator': {
+    summary: 'Markdown specs only: specs/*.md, client|server|reviewer-core|mcp-server/specs/*.md',
+    deny: [...SHARED_DENY],
+    allow: [
+      /^specs\/[^/]+\.md$/,
+      /^(client|server|reviewer-core|mcp-server)\/specs\/[^/]+\.md$/,
     ],
   },
 };

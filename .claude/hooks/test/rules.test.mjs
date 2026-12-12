@@ -89,6 +89,34 @@ cases('doc-writer', [
   'Server/docs/x.md',
 ], false);
 
+cases('spec-creator', [
+  'specs/README.md',
+  'specs/cross-module-feature.md',
+  'server/specs/README.md',
+  'server/specs/new-feature.md',
+  'client/specs/new-feature.md',
+  'reviewer-core/specs/new-feature.md',
+  'mcp-server/specs/new-feature.md',
+], true);
+
+cases('spec-creator', [
+  'specs/designs/mock.png',
+  'specs/sub/feature.md',
+  'specs/feature.txt',
+  'Specs/feature.md',
+  'e2e/specs/notes.md',
+  'e2e/specs/09-x.flow.json',
+  'docs/plans/2026-12-12-x.md',
+  'docs/architecture.md',
+  'server/docs/x.md',
+  'server/README.md',
+  'server/src/modules/x/service.ts',
+  'CLAUDE.md',
+  'server/INSIGHTS.md',
+  '.claude/agents/spec-creator.md',
+  'client/src/vendor/shared/specs/x.md',
+], false);
+
 test('unknown write profile is denied', () => {
   assert.equal(checkWritePath('researcher', 'README.md').allow, false);
 });

@@ -4,7 +4,7 @@ Local-first AI pull-request reviewer. Course starter: import a PR → run an age
 review works end to end; each milestone (M1–M8) adds one feature.
 
 ## Before answering
-Always search the relevant package's `docs/`, `specs/` and `INSIGHTS.md` for what the
+Always search the relevant package's `docs/`, `specs/` and `INSIGHTS.md` (and root `specs/` for cross-module features) for what the
 user asks about FIRST — they are curated and may already answer it — then its
 `README.md`, then the code.
 
@@ -52,7 +52,7 @@ VS Code extension (#24987) — follow the pointers above explicitly.
   installs separately — `server/`, `client/`, `mcp-server/` use pnpm; `reviewer-core/`, `e2e/` use npm.
 - Cross-package code is shared via tsconfig `paths` aliases, never published packages.
 - Doc roles: `CLAUDE.md` = agent rules · `README.md` = how it works · `docs/` = deep-dives ·
-  `specs/` = what to build · `INSIGHTS.md` = lessons learned. Link between them; never copy.
+  `<pkg>/specs/` = what to build in one module, root `specs/` = cross-module specs · `INSIGHTS.md` = lessons learned. Link between them; never copy.
 
 ## Gotchas
 - `@devdigest/shared` exists in TWO copies — `server/src/vendor/shared` and
