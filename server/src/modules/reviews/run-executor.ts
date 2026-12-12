@@ -212,6 +212,16 @@ export class ReviewRunExecutor {
           : 'Skills in prompt: none enabled for this agent',
       );
 
+      // Project context — repo docs attached to this agent (and its enabled
+      // skills), read from the clone. Best-effort: resolveForRun never throws;
+      // docs go to the untrusted `specs` slot only, never to `skills`.
+      const projectContext = await runLog.step(
+        'Reading project context',
+        () => this.container.projectContext.resolveForRun(workspaceId, agent.id, pull.repoId),
+        { kind: 'tool' },
+      );
+      runLog.info(projectContext.logLine);
+
       // ---- Engine: assemble → single-pass → grounding -----------------------
       // The pure review pipeline lives in @devdigest/reviewer-core (shared with
       // the CI runner). The service owns only I/O: repo-intel context resolution
@@ -230,6 +240,8 @@ export class ReviewRunExecutor {
         // T3 — repo skeleton, same omit-when-empty contract.
         ...(repoMap ? { repoMap } : {}),
         ...(skillBlocks.length > 0 ? { skills: skillBlocks } : {}),
+        // Independent of repo-intel; reviewer-core omits the slot when empty.
+        ...(projectContext.specs.length > 0 ? { specs: projectContext.specs } : {}),
         // PR author's description/body — untrusted; assemblePrompt wraps +
         // truncates it. Omitted when the PR has no body.
         ...(pull.body ? { prDescription: pull.body } : {}),
@@ -308,6 +320,9 @@ export class ReviewRunExecutor {
           ...outcome.assembly,
           skills_tokens: skillsTokens,
           skills_used: skills.map((sk) => sk.name),
+          specs_tokens: outcome.assembly.specs
+            ? this.container.tokenizer.count(outcome.assembly.specs)
+            : null,
         },
         tool_calls: outcome.chunks.map((c) => ({
           tool: 'review_file',
@@ -317,7 +332,8 @@ export class ReviewRunExecutor {
         })),
         raw_output: outcome.raw,
         memory_pulled: [],
-        specs_read: [],
+        specs_read: projectContext.read,
+        specs_skipped: projectContext.skipped,
         // Persisted log = the run's FULL event buffer (incl. shared pre-work:
         // diff load + intent), not just events recorded inside this method.
         log: runLog.logFor(runId),

@@ -33,6 +33,8 @@ import type { RepoIntel } from '../modules/repo-intel/types.js';
 import { RepoIntelService } from '../modules/repo-intel/service.js';
 import { type DepGraph, DepCruiseGraph } from '../adapters/depgraph/index.js';
 import { type Tokenizer, TiktokenTokenizer } from '../adapters/tokenizer/index.js';
+import { type ProjectDocsReader, FsProjectDocsReader } from '../adapters/docs/index.js';
+import { ProjectContextService } from '../modules/project-context/service.js';
 
 /**
  * DI container. One per app instance. Holds config, db, the JobRunner,
@@ -55,6 +57,8 @@ export interface ContainerOverrides {
   /** repo-intel T3 adapters — only the indexer pipeline reads these. */
   depgraph?: DepGraph;
   tokenizer?: Tokenizer;
+  /** Project Context docs scan/read (local clone). */
+  projectDocs?: ProjectDocsReader;
 }
 
 export class Container {
@@ -79,6 +83,8 @@ export class Container {
   private _repoIntel?: RepoIntel;
   private _depgraph?: DepGraph;
   private _tokenizer?: Tokenizer;
+  private _projectDocs?: ProjectDocsReader;
+  private _projectContext?: ProjectContextService;
   private _priceBook?: PriceBook;
 
   constructor(config: AppConfig, db: Db, private overrides: ContainerOverrides = {}) {
@@ -145,6 +151,19 @@ export class Container {
     if (this.overrides.tokenizer) return this.overrides.tokenizer;
     this._tokenizer ??= new TiktokenTokenizer();
     return this._tokenizer;
+  }
+
+  /** Docs scan + contained read of a repo's local clone (Project Context). */
+  get projectDocs(): ProjectDocsReader {
+    if (this.overrides.projectDocs) return this.overrides.projectDocs;
+    this._projectDocs ??= new FsProjectDocsReader();
+    return this._projectDocs;
+  }
+
+  /** Project Context facade — shared by its routes and the review run (one token cache). */
+  get projectContext(): ProjectContextService {
+    this._projectContext ??= new ProjectContextService(this);
+    return this._projectContext;
   }
 
   /**

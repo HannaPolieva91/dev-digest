@@ -36,6 +36,11 @@ export const ToolCall = z.object({
 });
 export type ToolCall = z.infer<typeof ToolCall>;
 
+export const SpecSkipReason = z.enum(['missing', 'too_large', 'over_budget', 'unreadable']);
+export type SpecSkipReason = z.infer<typeof SpecSkipReason>;
+export const SpecSkipped = z.object({ path: z.string(), reason: SpecSkipReason });
+export type SpecSkipped = z.infer<typeof SpecSkipped>;
+
 export const PromptAssembly = z.object({
   system: z.string(),
   skills: z.string().nullish(),
@@ -45,6 +50,8 @@ export const PromptAssembly = z.object({
   skills_used: z.array(z.string()).nullish(),
   memory: z.string().nullish(),
   specs: z.string().nullish(),
+  /** Token count of the specs block; optional — older traces lack it. */
+  specs_tokens: z.number().int().nullish(),
   /** Callers-of-changed-symbols digest (repo-intel); null when absent. */
   callers: z.string().nullish(),
   /** Repo skeleton / map (repo-intel); null when absent. */
@@ -90,6 +97,7 @@ export const RunTrace = z.object({
   raw_output: z.string(),
   memory_pulled: z.array(MemoryPulled),
   specs_read: z.array(z.string()),
+  specs_skipped: z.array(SpecSkipped).optional(),
   log: z.array(RunLogLine),
 });
 export type RunTrace = z.infer<typeof RunTrace>;

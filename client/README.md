@@ -30,6 +30,7 @@ flowchart TD
   AGENTS["/agents"] --> AGENT["/agents/:id<br/>editor (config · skills)"]
   SKILLS["/skills<br/>skill cards · preview · create · import"]
   CONV["/repos/:repoId/conventions<br/>extract · accept/reject/edit · create skill"]
+  CTX["/repos/:repoId/context<br/>project docs · preview · used-by"]
   SETTINGS["/settings/:section<br/>API keys · models"]
 
   PULLS -->|"GET /repos/:id/pulls · /repos/:id/index-state"| API
@@ -37,6 +38,7 @@ flowchart TD
   AGENTS -->|"/agents · /agents/:id · /agents/:id/skills"| API
   SKILLS -->|"/skills · /skills/import/preview"| API
   CONV -->|"/repos/:id/conventions(/extract) · /conventions/:id · /skills"| API
+  CTX -->|"/repos/:id/context(/doc) · /agents/:id/context · /skills/:id/context"| API
   SETTINGS -->|"/settings · /providers"| API
 ```
 

@@ -186,6 +186,9 @@ export function useSetAgentSkills(agentId: string) {
       qc.invalidateQueries({ queryKey: key });
       // Linked-agent counts on the Skills list change with the links.
       qc.invalidateQueries({ queryKey: SKILLS_STATS_KEY });
+      // Enabled skills bring their project docs along (inherited rows, used-by counts).
+      qc.invalidateQueries({ queryKey: ["agent-context", agentId] });
+      qc.invalidateQueries({ queryKey: ["project-context"] });
     },
   });
 }

@@ -19,8 +19,9 @@ const TRACE: RunTrace = {
   ],
 };
 
+let current: RunTrace = TRACE;
 vi.mock("../../../../../../../lib/hooks/trace", () => ({
-  useRunTrace: () => ({ data: TRACE, isLoading: false }),
+  useRunTrace: () => ({ data: current, isLoading: false }),
 }));
 vi.mock("../../../../../../../lib/hooks/reviews", () => ({
   useRunEvents: () => ({ events: [], running: false }),
@@ -28,7 +29,10 @@ vi.mock("../../../../../../../lib/hooks/reviews", () => ({
 
 import RunTraceDrawer from "./RunTraceDrawer";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  current = TRACE;
+});
 
 function renderWithIntl(ui: React.ReactElement) {
   return render(
@@ -55,5 +59,31 @@ describe("A5 Run Trace drawer (smoke)", () => {
     fireEvent.click(screen.getByText("log"));
     // LiveLogStream renders its filter input
     expect(screen.getByPlaceholderText("Filter log…")).toBeInTheDocument();
+  });
+
+  it("lists specs read and skipped, and the project-context block with its tokens", () => {
+    current = {
+      ...TRACE,
+      specs_read: ["specs/a.md"],
+      specs_skipped: [{ path: "specs/old.md", reason: "missing" }],
+      prompt_assembly: { ...TRACE.prompt_assembly, specs: "## Project context\n<untrusted>X</untrusted>", specs_tokens: 317 },
+    };
+    renderWithIntl(<RunTraceDrawer runId="r1" agentName="Security" prNumber={482} onClose={() => {}} />);
+    expect(screen.getByText("specs/a.md")).toBeInTheDocument();
+    expect(screen.getByText("specs/old.md — missing")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("Prompt assembly"));
+    expect(screen.getByText("Project context — attached specs (untrusted)")).toBeInTheDocument();
+    expect(screen.getByText("317 tokens")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Project context — attached specs (untrusted)"));
+    expect(screen.getByText(/<untrusted>X<\/untrusted>/)).toBeInTheDocument();
+  });
+
+  it("shows none and no skipped row or token meta for an older trace", () => {
+    renderWithIntl(<RunTraceDrawer runId="r1" agentName="Security" prNumber={482} onClose={() => {}} />);
+    expect(screen.getByText("Specs read")).toBeInTheDocument();
+    expect(screen.getByText("none")).toBeInTheDocument();
+    expect(screen.queryByText("Specs skipped")).not.toBeInTheDocument();
+    expect(screen.queryByText(/ tokens$/)).not.toBeInTheDocument();
   });
 });

@@ -15,6 +15,8 @@ import {
   EvalRun,
   MemoryItem,
   RunTrace,
+  ContextPath,
+  SetContextBody,
   Settings,
   Repo,
   PrDetail,
@@ -266,5 +268,53 @@ describe('conventions contracts', () => {
     expect(ConventionCandidate.safeParse({ ...candidate, status: 'done' }).success).toBe(false);
     const { status: _status, ...legacy } = candidate;
     expect(ConventionCandidate.safeParse({ ...legacy, accepted: true }).success).toBe(false);
+  });
+});
+
+describe('project context contracts', () => {
+  const baseTrace = {
+    config: { agent: 'Sec', version: '1', model: 'gpt-4.1', pr: 1, source: 'local' },
+    stats: { duration_ms: 1, tokens_in: 1, tokens_out: 1, findings: 0, grounding: '0/0 passed' },
+    prompt_assembly: { system: 's', user: 'u' },
+    tool_calls: [],
+    raw_output: '{}',
+    memory_pulled: [],
+    specs_read: [],
+    log: [],
+  };
+
+  it('RunTrace without specs_skipped / specs_tokens still parses (EC-14)', () => {
+    const trace = RunTrace.parse(baseTrace);
+    expect(trace.specs_skipped).toBeUndefined();
+    expect(trace.prompt_assembly.specs_tokens).toBeUndefined();
+  });
+
+  it('RunTrace accepts specs_skipped and specs_tokens, rejects an unknown reason', () => {
+    const ok = RunTrace.parse({
+      ...baseTrace,
+      prompt_assembly: { system: 's', user: 'u', specs_tokens: 317 },
+      specs_skipped: [{ path: 'specs/old.md', reason: 'missing' }],
+    });
+    expect(ok.specs_skipped).toEqual([{ path: 'specs/old.md', reason: 'missing' }]);
+    expect(ok.prompt_assembly.specs_tokens).toBe(317);
+    expect(
+      RunTrace.safeParse({ ...baseTrace, specs_skipped: [{ path: 'specs/old.md', reason: 'gone' }] }).success,
+    ).toBe(false);
+  });
+
+  it('ContextPath rejects unsafe paths and accepts valid ones (EC-7)', () => {
+    for (const bad of ['/etc/x.md', 'docs/../x.md', 'docs\\x.md', 'docs/a\u0000.md', 'docs/"x".md', 'a'.repeat(301), '']) {
+      expect(ContextPath.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+    }
+    expect(ContextPath.safeParse('.devdigest/specs/a.md').success).toBe(true);
+    expect(ContextPath.safeParse('a'.repeat(300)).success).toBe(true);
+  });
+
+  it('SetContextBody rejects 21 paths and duplicate paths', () => {
+    const repoId = '11111111-1111-4111-8111-111111111111';
+    const many = Array.from({ length: 21 }, (_, i) => `docs/${i}.md`);
+    expect(SetContextBody.safeParse({ repoId, paths: many }).success).toBe(false);
+    expect(SetContextBody.safeParse({ repoId, paths: many.slice(0, 20) }).success).toBe(true);
+    expect(SetContextBody.safeParse({ repoId, paths: ['docs/a.md', 'docs/a.md'] }).success).toBe(false);
   });
 });

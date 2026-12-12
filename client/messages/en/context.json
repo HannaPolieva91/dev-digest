@@ -20,5 +20,75 @@
     "loadError": "Couldn’t load spec",
     "save": "Save",
     "saving": "Saving…"
+  },
+  "page": {
+    "crumbLab": "Skills Lab",
+    "crumbContext": "Project Context",
+    "subtitle": "Markdown docs from this repo’s local clone. Attach them to agents and skills so every review reads them as project context.",
+    "refresh": "Refresh",
+    "loading": "Loading documents",
+    "loadError": "Couldn’t load project docs",
+    "listLabel": "Documents"
+  },
+  "footer": {
+    "summary": "Indexed: {count, plural, one {# file} other {# files}} · {tokens, number} tokens total",
+    "scanned": "Scanned",
+    "truncated": "Showing the first {count, plural, one {# file} other {# files}} only; more were found."
+  },
+  "preview": {
+    "title": "Preview",
+    "select": "Select a document to preview it.",
+    "tokens": "{count, number} tokens",
+    "tooLarge": "This document is larger than 256 KB, so it can’t be previewed or attached.",
+    "gone": "This document no longer exists in the clone. Refresh the list.",
+    "loadError": "Couldn’t load the document",
+    "retry": "Retry"
+  },
+  "kind": {
+    "specs": "specs",
+    "docs": "docs",
+    "insights": "insights"
+  },
+  "state": {
+    "tooLarge": "too large",
+    "empty": {
+      "title": "No project docs found",
+      "body": "Add markdown files under {folders} in the repo and refresh."
+    },
+    "notCloned": {
+      "title": "This repo has no local clone",
+      "body": "Project docs are read from the local clone, which doesn’t exist yet.",
+      "link": "Open the repo’s Pull Requests"
+    }
+  },
+  "usedBy": "{count, plural, one {Used by # agent} other {Used by # agents}}",
+  "tab": {
+    "noRepo": "Select a repository to attach project docs.",
+    "notCloned": "This repo has no local clone, so its docs can’t be read.",
+    "loadError": "Couldn’t load project context",
+    "attachedCount": "{attached} of {total} attached",
+    "skillCount": "Project context to use — {count} attached",
+    "tokens": "≈ {count, number} tokens",
+    "injectedNote": "Injected as an untrusted block (## Project context) into every run.",
+    "skillNote": "Any agent using this skill inherits these documents.",
+    "serializesAs": "Serializes as",
+    "saveError": "Couldn’t save the attached docs. Your change was undone.",
+    "retry": "Retry",
+    "saving": "Saving…"
+  },
+  "list": {
+    "filter": "Filter documents",
+    "empty": "This repo has no project docs yet.",
+    "noMatch": "No docs match",
+    "clear": "Clear filter",
+    "missing": "missing",
+    "via": "via {skills}",
+    "preview": "Preview",
+    "previewLabel": "Preview {path}",
+    "reorder": "Reorder {path}",
+    "moveUp": "Move {path} up",
+    "moveDown": "Move {path} down",
+    "detach": "Detach",
+    "detachLabel": "Detach {path}"
   }
 }

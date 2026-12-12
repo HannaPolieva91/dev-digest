@@ -33,6 +33,7 @@ import type {
   SecretKey,
 } from '@devdigest/shared';
 import { parseUnifiedDiff } from './git/diff-parser.js';
+import type { ProjectDocsReader, DocScanResult, DocReadResult } from './docs/index.js';
 
 /**
  * Deterministic MOCK adapters for tests/dev — NO real network. Each mirrors the
@@ -333,5 +334,34 @@ export class MockSecretsProvider implements SecretsProvider {
   constructor(private secrets: Partial<Record<string, string>> = {}) {}
   async get(key: SecretKey): Promise<string | undefined> {
     return this.secrets[key as string];
+  }
+}
+
+// ---------- Mock project docs ----------
+/** In-memory docs per clone root: `root → (path → content)`. */
+export class MockProjectDocsReader implements ProjectDocsReader {
+  constructor(private roots: Record<string, Record<string, string>> = {}) {}
+
+  async scan(
+    cloneRoot: string,
+    opts: { maxFiles: number; accept: (relPosixPath: string) => boolean },
+  ): Promise<DocScanResult> {
+    const docs = this.roots[cloneRoot] ?? {};
+    const paths = Object.keys(docs).filter((p) => opts.accept(p)).sort();
+    return {
+      files: paths.slice(0, opts.maxFiles).map((path) => ({
+        path,
+        size: Buffer.byteLength(docs[path]!),
+        mtimeMs: 0,
+      })),
+      truncated: paths.length > opts.maxFiles,
+    };
+  }
+
+  async read(cloneRoot: string, relPosixPath: string, maxBytes: number): Promise<DocReadResult> {
+    const content = this.roots[cloneRoot]?.[relPosixPath];
+    if (content === undefined) return { ok: false, reason: 'missing' };
+    const size = Buffer.byteLength(content);
+    return size > maxBytes ? { ok: false, reason: 'too_large' } : { ok: true, content, size };
   }
 }
