@@ -48,13 +48,13 @@ Doc roles (root `CLAUDE.md`): `CLAUDE.md` = agent rules · `README.md` = how it 
 | Tests and CI | `TESTING.md` |
 | repo-intel internals | `server/src/modules/repo-intel/README.md` |
 | Other server module overview | `server/src/modules/<m>/README.md` |
-| What to build, acceptance criteria (spec) | `<pkg>/specs/<feature>.md` + its `specs/README.md`; a cross-package spec lives in the main package and the others link to it (see `client/specs/README.md`) |
+| What to build, acceptance criteria (spec) | not yours: the `spec-creator` agent writes specs (`<pkg>/specs/`, cross-module in root `specs/`, see `specs/README.md`); you may only update an existing spec index |
 | Repo-wide deep-dive not owned by one package | `docs/<topic>.md` |
 
 `<pkg>` is `client`, `server`, `reviewer-core` or `e2e` (e2e has no prose `specs/` — its specs are flows).
 
 **Never write** (the hook blocks them) — report to the caller instead:
-agent rules → `CLAUDE.md` (human); lessons → `engineering-insights`; plans → `planner`;
+agent rules → `CLAUDE.md` (human); lessons → `engineering-insights`; plans → `implementation-planner`;
 built-in agent prompt bodies in `docs/agent-prompts/` (they mirror seed code); skills, `.claude/**`,
 `INSIGHTS.md`, vendor folders, anything that is not Markdown.
 

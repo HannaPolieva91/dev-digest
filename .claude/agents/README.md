@@ -5,20 +5,24 @@ what each one is for, what it is based on and where the ideas came from.
 
 | Agent | Role | Model | Tools |
 |---|---|---|---|
+| [spec-creator](spec-creator.md) | analyses the request and designs, asks blocking questions first, writes a draft feature spec (EARS ACs) to `specs/` or `<pkg>/specs/`, returns questions and proposals | opus | Read, Grep, Glob, Write, Edit, Skill + write guard |
 | [researcher](researcher.md) | finds facts in the project or on the web; read-only | sonnet | Read, Grep, Glob, WebSearch, WebFetch |
-| [planner](planner.md) | writes a Development Plan to `docs/plans/`; no product code | opus | Read, Grep, Glob, Write, Skill |
+| [implementation-planner](implementation-planner.md) | reviews requirements, asks, recommends, asks multi- vs single-agent, then writes an implementation plan to `docs/plans/`; no specs, no product code | opus | Read, Grep, Glob, Write, Skill |
 | [implementer-backend](implementer-backend.md) | implements one task (or a sequential chain) in `server/` or `reviewer-core/` | sonnet | Read, Grep, Glob, Edit, Write, Bash, Skill |
 | [implementer-frontend](implementer-frontend.md) | implements one task (or a sequential chain) in `client/` | sonnet | Read, Grep, Glob, Edit, Write, Bash, Skill |
 | [test-writer](test-writer.md) | writes tests from requirements: client, server, reviewer-core, e2e flows; never production code | sonnet | Read, Grep, Glob, Edit, Write, Bash, Skill + write and Bash guards |
-| [architecture-reviewer](architecture-reviewer.md) | read-only layering and placement review of a diff | opus | Read, Grep, Glob, Skill |
-| [plan-verifier](plan-verifier.md) | read-only check that every plan or spec requirement is implemented and verified | opus | Read, Grep, Glob, Skill |
+| [architecture-reviewer](architecture-reviewer.md) | read-only layering and placement review of a diff | sonnet | Read, Grep, Glob, Skill |
+| [plan-verifier](plan-verifier.md) | read-only check that every plan or spec requirement is implemented and verified | sonnet | Read, Grep, Glob, Skill |
 | [doc-writer](doc-writer.md) | writes docs grounded in code, knows where each doc goes | sonnet | Read, Grep, Glob, Edit, Write, Skill + write guard |
 
 ## How they work together
 
 ```mermaid
 flowchart LR
-  R[researcher] -. facts .-> P[planner]
+  SC[spec-creator] --> SP["specs/*.md<br/>draft"]
+  SP --> HS{human approves}
+  HS --> P
+  R[researcher] -. facts .-> P[implementation-planner]
   P --> D["docs/plans/*.md<br/>draft"]
   D --> H{human approves}
   H --> W0["wave 0<br/>contracts, migrations"]
@@ -47,6 +51,7 @@ plan-verifier on any spec, doc-writer on any feature or notes.
 | architecture-reviewer | `node .claude/skills/pr-self-review/scripts/collect-diff.mjs` JSON, `git diff -U3 <mergeBase>`, `cd server && pnpm arch:check` output |
 | plan-verifier | plan or spec path, changed-file list, fresh verbatim test/typecheck output with exit codes, implementer reports (as claims) |
 | doc-writer | mode (A feature, B plan, C notes), material, audience |
+| spec-creator | feature request + design sources (text, Figma exports or screenshots, a repo doc or plan); on a second call, the user's answers to its questions and proposals, and the reports of the `researcher` runs it asked for (one researcher per request, independent ones in parallel) |
 
 The read-only agents and doc-writer cannot run commands, so the main session runs them and
 pastes the output. This keeps the reviewers unable to change the tree.
@@ -71,7 +76,27 @@ A test that still passes under its own mutation is a tautology: send it back.
   section, a "Clarification needed" block instead of guessing, fixed report formats.
 - **External sources:** none recorded.
 
-## planner
+## spec-creator
+
+- **Based on:** the spec format in [`specs/README.md`](../../specs/README.md) (template, English, EARS,
+  date- or ticket-based Spec ID, provenance tags), the project docs of the affected modules, `security`, `ux-review`
+  (user-facing features), `mermaid-diagram`, `zod` (contracts) and the architecture skills as reference.
+- **Key practices:**
+
+| Practice | Source |
+|---|---|
+| Behaviour, workflows, module interaction and boundary contracts; code, files, tasks and order of work stay in the plan | course spec guide |
+| EARS acceptance criteria, one testable thing per AC | EARS, IEEE RE'09 |
+| Design analysis: missing states, edge cases, module interaction, UX | project decision 2026-12-12 |
+| Blocking questions first and nothing written; otherwise a draft with `[NEEDS CLARIFICATION]` markers | project decision 2026-12-12 |
+| Proposals never enter the spec until the user accepts them; rejected ones go to Non-goals | project decision 2026-12-12 |
+| Status stays `draft`; an approved spec is replaced with `Supersedes:` | course spec guide |
+| Writes limited to `specs/` folders by a hook | [S22] |
+| Asks for research instead of guessing; the main session runs `researcher` (subagents cannot start subagents) | [S1] |
+| Reads only the `INSIGHTS.md` of the modules the feature touches | project decision 2026-12-12 |
+| Traceability table (ID → source → verify by) and a 12-point final self-check | project decision 2026-12-12 |
+
+## implementation-planner
 
 - **Based on:** project docs (`CLAUDE.md`, `INSIGHTS.md`, `README.md`, `specs/`, `docs/`,
   [`TESTING.md`](../../TESTING.md)) and all skills the implementers use, loaded at start.
@@ -80,6 +105,9 @@ A test that still passes under its own mutation is a tautology: send it back.
 | Practice | Source |
 |---|---|
 | Narrow role, descriptive `description`, explicit tool list | [S1] |
+| Plans only: reviews given requirements, never writes specs | project decision 2026-12-12 |
+| Requirements review with questions and recommendations before any plan | [S11] |
+| User chooses the execution mode (multi-agent waves or single-agent pass) | project decision 2026-12-12 |
 | Explore existing patterns with `file:line`, then commit to one approach | [S4] |
 | Human approval before implementation | [S5] |
 | Contracts fixed before parallel work | [S6], [S7], [S10] |
@@ -165,7 +193,7 @@ A test that still passes under its own mutation is a tautology: send it back.
 ## Hooks
 
 `.claude/hooks/guard-write.mjs` and `guard-bash.mjs` run as `PreToolUse` hooks declared in the
-frontmatter of test-writer and doc-writer. The rules are pure functions in
+frontmatter of test-writer, doc-writer and spec-creator. The rules are pure functions in
 [`.claude/hooks/lib/rules.mjs`](../hooks/lib/rules.mjs); every allowed and denied path or command
 is pinned by tests: `node --test .claude/hooks/test/`.
 
@@ -189,7 +217,10 @@ These are project choices, not taken from a source.
 | Observed or argued red; the main session verifies argued red | the write hook forbids reverting production code, which red proof on existing code needs |
 | Read-only agents and doc-writer get no Bash | a Bash allowlist is hard to make tight; the main session runs commands and passes output |
 | plan-verifier does not run tests | user choice; evidence is weaker when output is pasted, so missing output → `INCOMPLETE` |
-| Reviewers on opus, writers on sonnet | judgment-heavy roles vs execution roles |
+| spec-creator and implementation-planner on opus; reviewers, verifier, implementers and writers on sonnet | cost: architecture-reviewer runs up to 3 times per `/impl` and its deterministic part is `arch:check`; plan-verifier's work is an evidence inventory under strict rules (no evidence → not met / unverifiable). Risk: more lenient `met` verdicts, caught by `/pr-self-review` and the human diff review; revisit if they slip (decision 2026-12-12) |
+| `/impl` runs implementation → test gate → plan-verifier → architecture review ⇄ fix; spec and plan are made by hand before it; test-writer is not in it for now | user decision 2026-12-12, to save tokens; implementers still write the tests their cards ask for |
+| plan-verifier before architecture-reviewer | completeness first: reviewing code that still misses a requirement wastes a review round |
+| Full test suites run once per wave by the coordinator, implementers run only their fast loop | the same suites were run by every implementer run |
 | Hooks in agent frontmatter, not `settings.json` | they apply only to these agents and need no global config change |
 | Skills are loaded with the `Skill` tool, not preloaded through `skills:` | keeps the agent files short; loading depends on the agent following the instruction, so check "Skills loaded" in the report |
 | Skills scoped to the task card (architecture skill always, `security` for external input) | context cost: loading all 8 skills for a contract-only task cost ~100k tokens with 6 rows "not applicable"; reviewers still load the full architecture skills over the whole diff |
@@ -203,8 +234,8 @@ only one backend plus one frontend task with disjoint files.
 
 ## Limits
 
-- Hooks enforce limits only for test-writer and doc-writer. For the other agents the rules are
-  instructions (for example, `planner` writing only to `docs/plans/`, or implementers not running
+- Hooks enforce limits only for test-writer, doc-writer and spec-creator. For the other agents the rules are
+  instructions (for example, `implementation-planner` writing only to `docs/plans/`, or implementers not running
   git commands); architecture-reviewer and plan-verifier are read-only through their tool list.
 - Project frontmatter hooks run only after the workspace is trusted; a `-p` session does not count.
   Probe them after any Claude Code update (a blocked write to `server/src/hook-probe.ts`).
