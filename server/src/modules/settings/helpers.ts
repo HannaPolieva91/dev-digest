@@ -6,7 +6,7 @@ export interface SettingsRow {
   value: unknown;
 }
 
-/** Collapse key/value setting rows into a flat `Settings` object. */
+/** Collapse key/value setting rows into a flat `Settings` object (used by the settings routes and feature-models). */
 export function rowsToSettings(rows: SettingsRow[]): Settings {
   const out: Record<string, unknown> = {};
   for (const r of rows) out[r.key] = r.value;
