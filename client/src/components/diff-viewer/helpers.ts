@@ -36,3 +36,14 @@ export function parsePatch(patch: string | null | undefined): Line[] {
   }
   return out;
 }
+
+/** Deep-link target inside Files changed: a file and, optionally, a line of its new version. */
+export interface DiffFocus {
+  file: string;
+  line: number | null;
+}
+
+/** True when `line` (new-file numbering) is rendered as an added or context line. */
+export function isLineShown(lines: Line[], line: number): boolean {
+  return lines.some((l) => (l.kind === "add" || l.kind === "ctx") && l.newNo === line);
+}

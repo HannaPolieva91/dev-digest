@@ -106,3 +106,20 @@ describe("DiffViewer findings", () => {
     expect(screen.getByText("Leaked secret")).toBeInTheDocument();
   });
 });
+
+describe("DiffViewer focus", () => {
+  it("opens a large focused file and scrolls to its line", () => {
+    const scrolled: Element[] = [];
+    Element.prototype.scrollIntoView = vi.fn(function (this: Element) {
+      scrolled.push(this);
+    });
+    const big: PrFile = { ...FILE, additions: 5000 };
+    render(
+      <NextIntlClientProvider locale="en" messages={{ shell, prReview }}>
+        <DiffViewer files={[big]} focus={{ file: "src/a.ts", line: 3 }} />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByText("const c = 3;")).toBeInTheDocument();
+    expect(scrolled.some((el) => el.textContent?.includes("const c = 3;"))).toBe(true);
+  });
+});

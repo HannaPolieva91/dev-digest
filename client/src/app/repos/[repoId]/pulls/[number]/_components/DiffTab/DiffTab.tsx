@@ -15,7 +15,7 @@ import {
 import { notify } from "@/lib/toast";
 import type { PrFile } from "@devdigest/shared";
 import { RoleGroup } from "./_components/RoleGroup";
-import { filesWithFindingsCount, groupFilesByRole, hasReviewRun, latestFindings } from "./helpers";
+import { filesWithFindingsCount, groupFilesByRole, hasReviewRun, latestFindings, resolveDiffFocus } from "./helpers";
 import { s } from "./styles";
 
 interface DiffTabProps {
@@ -24,9 +24,12 @@ interface DiffTabProps {
   files: PrFile[];
   /** Inline commenting is offered only on open PRs (GitHub rejects otherwise). */
   canComment?: boolean;
+  /** Deep link from the PR Brief: `file` / `line` URL params (raw). */
+  focusFile?: string | null;
+  focusLine?: string | null;
 }
 
-export function DiffTab({ prId, filesCount, files, canComment }: DiffTabProps) {
+export function DiffTab({ prId, filesCount, files, canComment, focusFile = null, focusLine = null }: DiffTabProps) {
   const t = useTranslations("prReview");
   const { data: comments } = usePrComments(prId);
   const create = useCreatePrComment(prId);
@@ -67,6 +70,9 @@ export function DiffTab({ prId, filesCount, files, canComment }: DiffTabProps) {
     onAction: (findingId, action) =>
       findingAction.mutate({ findingId, action, prId: prId ?? undefined }),
   };
+
+  const focusState = resolveDiffFocus(focusFile, focusLine, files);
+  const focus = focusState.kind === "focus" ? focusState.focus : null;
 
   const grouped = !!smartDiff && !originalOrder;
   const groups = React.useMemo(
@@ -111,6 +117,11 @@ export function DiffTab({ prId, filesCount, files, canComment }: DiffTabProps) {
       >
         {t("smartDiff.filesChanged", { count: filesCount })}
       </SectionLabel>
+      {focusState.kind === "notInDiff" && (
+        <div role="status" style={s.unavailable}>
+          {t("smartDiff.focusNotInDiff")} <code>{focusState.file}</code>
+        </div>
+      )}
       {smartDiffFailed && <div style={s.unavailable}>{t("smartDiff.unavailable")}</div>}
       {grouped ? (
         <div style={s.groups}>
@@ -122,11 +133,12 @@ export function DiffTab({ prId, filesCount, files, canComment }: DiffTabProps) {
               findingsCount={reviewRun ? filesWithFindingsCount(g.files, findings) : null}
               commenting={commenting}
               findings={findingApi}
+              focus={focus}
             />
           ))}
         </div>
       ) : (
-        <DiffViewer files={files} commenting={commenting} findings={findingApi} />
+        <DiffViewer files={files} commenting={commenting} findings={findingApi} focus={focus} />
       )}
     </section>
   );
