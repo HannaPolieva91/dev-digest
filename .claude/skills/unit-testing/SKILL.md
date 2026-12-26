@@ -1,6 +1,6 @@
 ---
 name: unit-testing
-description: "Rules for plain unit tests (*.test.ts) in DevDigest: server/, reviewer-core/, mcp-server/ and client/ helpers. Use whenever you write, fix or review a *.test.ts file — a fixed clock, cleanup after every test, mocks only at I/O boundaries, LLMs only through the fake provider, no snapshots of dynamic output, and an expected-behaviour comment before every assertion. Not for *.it.test.ts integration tests, *.test.tsx component tests (see react-testing-library) or e2e flows."
+description: "Rules for plain unit tests (*.test.ts) in DevDigest: server/, reviewer-core/, mcp-server/ and client/ helpers. Use whenever you write, fix or review a *.test.ts file — a fixed clock, cleanup after every test, mocks only at I/O boundaries, LLMs only through the fake provider, and no snapshots of dynamic output. Not for *.it.test.ts integration tests, *.test.tsx component tests (see react-testing-library) or e2e flows."
 metadata:
   version: "1.0.0"
   owner: DevDigest team
@@ -72,8 +72,6 @@ No unit test ever reaches a real model, needs an API key or spends tokens.
 - Use `new MockLLMProvider('openai' | 'anthropic', { structured, structuredBySchema, completionText,
   embedding })` from `server/src/adapters/mocks.ts` (reviewer-core imports it from
   `../../server/src/adapters/mocks.js`).
-- `structured` fixtures are validated against the request schema: a fixture that does not match
-  throws. Fix the fixture, do not loosen the schema.
 - Multi-call flows: `structuredBySchema` keyed by `req.schemaName`.
 - Fixtures are small, hand-written and realistic; keep them next to the test or in a test fixture
   file, never captured from a live model run.
@@ -88,35 +86,11 @@ No unit test ever reaches a real model, needs an API key or spends tokens.
   subset, `expect.any(String)` / `expect.stringMatching(/…/)` for values that legitimately vary.
 - Never update existing snapshots to get green.
 
-## 6. A comment with the expected behaviour before every assertion
-
-Every `expect` (or a tight group of `expect`s checking one behaviour) is preceded by a comment that
-says what must hold and why, in terms of the requirement — not a restatement of the code.
-
-```ts
-it('drops findings outside the changed lines', async () => {
-  const llm = new MockLLMProvider('openai', { structured: fixture });
-  const review = await run({ llm, diff });
-
-  // Expected: only the finding on line 12 (inside the hunk) survives grounding.
-  expect(review.findings.map((f) => f.line)).toEqual([12]);
-
-  // Expected: the dropped finding is counted, not silently lost.
-  expect(review.stats.dropped).toBe(1);
-});
-```
-
-- Write the comment from the requirement (spec, plan, behaviour list) **before** reading the
-  implementation; if the value could only come from the implementation, say so
-  (`// Expected (characterization): …`).
-- A comment like `// check result` or `// expect 1` does not count.
-
 ## Checklist before finishing
 
 - [ ] Clock frozen with a literal instant, real timers restored.
 - [ ] `afterEach` undoes every timer, spy, stub, env var, temp dir and open handle.
 - [ ] Only I/O boundaries mocked, with the existing fakes; outcomes asserted.
-- [ ] Any LLM goes through `MockLLMProvider` with schema-valid fixtures.
+- [ ] Any LLM goes through `MockLLMProvider`.
 - [ ] No snapshots of dynamic output.
-- [ ] Every assertion has an `// Expected: …` comment.
 - [ ] Tests ran green (and each has a way to fail: a code change that would break it).
