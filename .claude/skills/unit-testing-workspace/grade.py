@@ -142,6 +142,8 @@ for case in TEST:
     meta = json.load(open(os.path.join(W, case, 'eval_metadata.json')))
     for cfg in ('with_skill', 'without_skill'):
         rd = os.path.join(W, case, cfg)
+        if not os.path.isdir(rd):
+            continue
         g = grade(case, rd, meta['assertions'])
         tp = os.path.join(rd, 'timing.json')
         if os.path.exists(tp):

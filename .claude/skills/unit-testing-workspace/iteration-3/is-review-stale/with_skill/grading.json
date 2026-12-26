@@ -1,0 +1,35 @@
+{
+  "expectations": [
+    {
+      "text": "The tests call vi.useFakeTimers() and set a fixed date with vi.setSystemTime()",
+      "passed": true,
+      "evidence": "useFakeTimers: True; fixed setSystemTime: True"
+    },
+    {
+      "text": "The tests call vi.useRealTimers() in afterEach",
+      "passed": true,
+      "evidence": "afterEach with useRealTimers found"
+    },
+    {
+      "text": "isReviewStale itself is not mocked: the tests import and call the real function",
+      "passed": true,
+      "evidence": "real import: True; mocked: False"
+    },
+    {
+      "text": "Every expect is preceded by a comment stating the expected behaviour",
+      "passed": true,
+      "evidence": "8 expect statements, 0 without a comment"
+    }
+  ],
+  "summary": {
+    "passed": 4,
+    "failed": 0,
+    "total": 4,
+    "pass_rate": 1.0
+  },
+  "timing": {
+    "total_tokens": 81123,
+    "duration_ms": 26431,
+    "total_duration_seconds": 26.4
+  }
+}

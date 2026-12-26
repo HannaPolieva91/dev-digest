@@ -1,0 +1,21 @@
+
+ RUN  v2.1.9 /private/tmp/claude-501/s/409876857035/scratchpad/run-e
+
+ ✓ report-export.test.ts > exportReport > report file > writes one Markdown line per finding, in input order
+ ✓ report-export.test.ts > exportReport > report file > says explicitly that there are no findings
+ ✓ report-export.test.ts > exportReport > report file > creates missing nested output directories
+ ✓ report-export.test.ts > exportReport > report file > replaces the previous report of the same PR
+ ✓ report-export.test.ts > exportReport > counts findings per severity
+ ✓ report-export.test.ts > exportReport > webhook > makes no request when the webhook URL is omitted
+ ✓ report-export.test.ts > exportReport > webhook > makes no request when the webhook URL is an empty string
+ ✓ report-export.test.ts > exportReport > webhook > posts the export summary as JSON and reports it as notified
+ ✓ report-export.test.ts > exportReport > webhook > has the report on disk before the webhook is called
+ ✓ report-export.test.ts > exportReport > webhook > rejects with the status on a non-2xx reply and keeps the report
+ ✓ report-export.test.ts > exportReport > webhook > propagates a network failure
+ ✓ report-export.test.ts > exportReport > rejects and sends no notification when the report cannot be written
+
+ Test Files  1 passed (1)
+      Tests  12 passed (12)
+   Start at  10:40:54
+   Duration  283ms (transform 35ms, setup 0ms, collect 35ms, tests 18ms, environment 0ms, prepare 44ms)
+

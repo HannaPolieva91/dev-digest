@@ -1,0 +1,18 @@
+
+ RUN  v2.1.9 /private/tmp/claude-501/s/409876857035/scratchpad/run-d
+
+ ✓ stale-review.test.ts > isReviewStale > uses a 7-day threshold
+ ✓ stale-review.test.ts > isReviewStale > returns false for an open review 'created just now'
+ ✓ stale-review.test.ts > isReviewStale > returns false for an open review '1 ms short of 7 days'
+ ✓ stale-review.test.ts > isReviewStale > returns true for an open review 'exactly 7 days old'
+ ✓ stale-review.test.ts > isReviewStale > returns true for an open review '30 days old'
+ ✓ stale-review.test.ts > isReviewStale > returns false for an open review 'created in the future'
+ ✓ stale-review.test.ts > isReviewStale > returns false for an old merged review
+ ✓ stale-review.test.ts > isReviewStale > returns false for an old dismissed review
+ ✓ stale-review.test.ts > isReviewStale > becomes stale as time passes the threshold
+
+ Test Files  1 passed (1)
+      Tests  9 passed (9)
+   Start at  10:40:39
+   Duration  473ms (transform 64ms, setup 0ms, collect 61ms, tests 4ms, environment 0ms, prepare 60ms)
+

@@ -1,0 +1,17 @@
+
+ RUN  v2.1.9 /private/tmp/claude-501/s/409876857035/scratchpad/run-c
+
+ ✓ stale-review.test.ts > isReviewStale > treats an open review created exactly 7 days ago as stale
+ ✓ stale-review.test.ts > isReviewStale > does not treat an open review 1 ms short of 7 days as stale
+ ✓ stale-review.test.ts > isReviewStale > treats an open review much older than 7 days as stale
+ ✓ stale-review.test.ts > isReviewStale > does not treat a just-created open review as stale
+ ✓ stale-review.test.ts > isReviewStale > never treats an old merged review as stale
+ ✓ stale-review.test.ts > isReviewStale > never treats an old dismissed review as stale
+ ✓ stale-review.test.ts > isReviewStale > becomes stale as time passes the 7-day mark
+ ✓ stale-review.test.ts > isReviewStale > does not treat a review with a future creation date as stale
+
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   Start at  10:40:43
+   Duration  296ms (transform 33ms, setup 0ms, collect 30ms, tests 5ms, environment 0ms, prepare 46ms)
+
