@@ -6,7 +6,7 @@ import React from "react";
 import { useTranslations } from "next-intl";
 import { Icon } from "@devdigest/ui";
 import type { PrFile, SmartDiffRole } from "@devdigest/shared";
-import { DiffViewer, type DiffCommentApi, type DiffFindingApi } from "@/components/diff-viewer";
+import { DiffViewer, type DiffCommentApi, type DiffFindingApi, type DiffFocus } from "@/components/diff-viewer";
 import { COLLAPSED_ROLES, ROLE_LABEL_KEY } from "../../constants";
 import { s } from "./styles";
 
@@ -17,11 +17,15 @@ interface RoleGroupProps {
   findingsCount: number | null;
   commenting?: DiffCommentApi;
   findings?: DiffFindingApi;
+  /** Deep link: a group holding the focused file starts open. */
+  focus?: DiffFocus | null;
 }
 
-export function RoleGroup({ role, files, findingsCount, commenting, findings }: RoleGroupProps) {
+export function RoleGroup({ role, files, findingsCount, commenting, findings, focus }: RoleGroupProps) {
   const t = useTranslations("prReview");
-  const [open, setOpen] = React.useState(!COLLAPSED_ROLES.has(role));
+  const [open, setOpen] = React.useState(
+    !COLLAPSED_ROLES.has(role) || (!!focus && files.some((f) => f.path === focus.file)),
+  );
   const empty = files.length === 0;
   const expanded = open && !empty;
 
@@ -44,7 +48,7 @@ export function RoleGroup({ role, files, findingsCount, commenting, findings }: 
         )}
         <span style={s.count}>{t("smartDiff.filesCount", { count: files.length })}</span>
       </button>
-      {expanded && <DiffViewer files={files} commenting={commenting} findings={findings} />}
+      {expanded && <DiffViewer files={files} commenting={commenting} findings={findings} focus={focus} />}
     </section>
   );
 }

@@ -1,3 +1,4 @@
+import React from "react";
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
@@ -103,12 +104,12 @@ afterEach(() => {
   post.mockReset();
 });
 
-function renderTab() {
+function renderTab(props: Partial<React.ComponentProps<typeof DiffTab>> = {}, files: PrFile[] = FILES) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
       <NextIntlClientProvider locale="en" messages={{ prReview, shell }}>
-        <DiffTab prId="pr-1" filesCount={FILES.length} files={FILES} canComment />
+        <DiffTab prId="pr-1" filesCount={files.length} files={files} canComment {...props} />
       </NextIntlClientProvider>
     </QueryClientProvider>,
   );
@@ -201,5 +202,55 @@ describe("DiffTab (Smart Diff)", () => {
     expect(screen.queryByText("Smart Diff · grouped by role")).not.toBeInTheDocument();
     expect(renderedPaths(container)).toEqual(PATHS);
     expect(screen.getByRole("button", { name: "Original order" })).toBeDisabled();
+  });
+});
+
+describe("DiffTab (deep link focus)", () => {
+  const GUIDE_PATCH = "@@ -1,2 +1,3 @@\n # Guide\n intro\n+guide line 3";
+  const GUIDE: PrFile = { path: "docs/guide.md", additions: 1, deletions: 0, patch: GUIDE_PATCH };
+  const withGuide = [...FILES, GUIDE];
+  const scrolled: Element[] = [];
+
+  beforeEach(() => {
+    scrolled.length = 0;
+    Element.prototype.scrollIntoView = vi.fn(function (this: Element) {
+      scrolled.push(this);
+    });
+    smart = {
+      ...SMART,
+      groups: SMART.groups.map((g) => (g.role === "docs" ? { ...g, files: [...g.files, entry("docs/guide.md")] } : g)),
+    };
+  });
+
+  it("opens a collapsed group and scrolls to the focused line", async () => {
+    renderTab({ focusFile: "docs/guide.md", focusLine: "3" }, withGuide);
+    const docs = await screen.findByRole("button", { name: /Docs/ });
+    expect(docs).toHaveAttribute("aria-expanded", "true");
+    const code = await screen.findByText("guide line 3");
+    await waitFor(() => expect(scrolled.some((el) => el.textContent?.includes("guide line 3"))).toBe(true));
+    expect(code).toBeInTheDocument();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("notes a file that is not in the diff and force-opens nothing", async () => {
+    renderTab({ focusFile: "nope/missing.ts", focusLine: "3" }, withGuide);
+    expect(await screen.findByText(/File not in this PR's diff/)).toBeInTheDocument();
+    expect(screen.getByText("nope/missing.ts")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /Docs/ })).toHaveAttribute("aria-expanded", "false");
+    expect(scrolled).toHaveLength(0);
+  });
+
+  it("notes a line outside the hunks and scrolls to the file header", async () => {
+    renderTab({ focusFile: "docs/guide.md", focusLine: "999" }, withGuide);
+    expect(await screen.findByText("Line 999 is outside the changed hunks.")).toBeInTheDocument();
+    await waitFor(() => expect(scrolled.some((el) => el.textContent?.includes("docs/guide.md"))).toBe(true));
+  });
+
+  it("treats an invalid line as no line: header scrolled, no note", async () => {
+    renderTab({ focusFile: "docs/guide.md", focusLine: "abc" }, withGuide);
+    await screen.findByText("guide line 3");
+    await waitFor(() => expect(scrolled.length).toBeGreaterThan(0));
+    expect(scrolled[0]!.textContent).toContain("docs/guide.md");
+    expect(screen.queryByText(/outside the changed hunks/)).toBeNull();
   });
 });

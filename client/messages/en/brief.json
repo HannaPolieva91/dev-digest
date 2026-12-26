@@ -15,5 +15,38 @@
     "blame": "blame",
     "noHistory": "No history available for this line.",
     "noCommits": "No commits found for this line."
+  },
+  "card": {
+    "title": "PR Brief",
+    "generate": "Generate brief",
+    "refresh": "Refresh brief",
+    "stale": "Stale",
+    "staleHint": "The PR has new commits since this brief was generated.",
+    "empty": "No brief yet. Generate one to see why this PR exists, what can break and where to start.",
+    "generating": "Generating brief…",
+    "summary": "Summary",
+    "riskAreas": "Risk areas",
+    "reviewFocus": "Review focus",
+    "noReviewFocus": "No review focus suggested.",
+    "missingInputs": "Generated without:",
+    "loadFailed": "Couldn't load the brief.",
+    "retry": "Retry"
+  },
+  "missing": {
+    "intent": "intent",
+    "blast": "blast radius",
+    "specs": "specs"
+  },
+  "severity": {
+    "high": "High",
+    "medium": "Medium",
+    "low": "Low"
+  },
+  "errors": {
+    "modelNotConfigured": "The Risk Brief model needs {key}. Add the key in Settings or choose another model for Risk Brief.",
+    "modelNotConfiguredGeneric": "The Risk Brief model has no API key. Add the key in Settings or choose another model for Risk Brief.",
+    "inProgress": "A brief for this PR is already being generated.",
+    "emptyDiff": "This PR has no changed files to brief.",
+    "failed": "Couldn't generate the brief. Try again."
   }
 }

@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
-import { RunRequest, SmartDiffResponse } from '@devdigest/shared';
+import { PrBriefResponse, RunRequest, SmartDiffResponse } from '@devdigest/shared';
 import type { RunEvent } from '@devdigest/shared';
 import { getContext } from '../_shared/context.js';
 import { IdParams } from '../_shared/schemas.js';
@@ -16,6 +16,8 @@ import { ReviewService } from './service.js';
  *   GET    /pulls/:id/intent                           → derived PR intent (202 {status:'pending'} while deriving)
  *   POST   /pulls/:id/intent/refresh                   → re-derive the intent (202)
  *   GET    /pulls/:id/smart-diff                       → files grouped by role + finding lines (no model call)
+ *   GET    /pulls/:id/brief                            → stored PR brief + stale flag, or null (no model call)
+ *   POST   /pulls/:id/brief                            → generate the PR brief (one model call)
  *   POST   /findings/:id/(accept|dismiss)              → finding actions
  */
 const FINDING_ACTIONS = ['accept', 'dismiss'] as const;
@@ -160,6 +162,28 @@ export default async function reviewsRoutes(appBase: FastifyInstance) {
       const result = await service.refreshIntent(workspaceId, req.params.id, req.log);
       reply.code(202);
       return result;
+    },
+  );
+
+  // ---- PR brief (response validated against the contract) -------------------
+  app.get(
+    '/pulls/:id/brief',
+    { schema: { params: IdParams, response: { 200: PrBriefResponse.nullable() } } },
+    async (req) => {
+      const { workspaceId } = await getContext(container, req);
+      return service.getBrief(workspaceId, req.params.id, req.log);
+    },
+  );
+
+  app.post(
+    '/pulls/:id/brief',
+    {
+      schema: { params: IdParams, response: { 200: PrBriefResponse } },
+      config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+    },
+    async (req) => {
+      const { workspaceId } = await getContext(container, req);
+      return service.generateBrief(workspaceId, req.params.id, req.log);
     },
   );
 

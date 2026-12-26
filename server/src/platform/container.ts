@@ -35,6 +35,7 @@ import { type DepGraph, DepCruiseGraph } from '../adapters/depgraph/index.js';
 import { type Tokenizer, TiktokenTokenizer } from '../adapters/tokenizer/index.js';
 import { type ProjectDocsReader, FsProjectDocsReader } from '../adapters/docs/index.js';
 import { ProjectContextService } from '../modules/project-context/service.js';
+import { BlastService } from '../modules/blast/service.js';
 
 /**
  * DI container. One per app instance. Holds config, db, the JobRunner,
@@ -85,6 +86,7 @@ export class Container {
   private _tokenizer?: Tokenizer;
   private _projectDocs?: ProjectDocsReader;
   private _projectContext?: ProjectContextService;
+  private _blast?: BlastService;
   private _priceBook?: PriceBook;
 
   constructor(config: AppConfig, db: Db, private overrides: ContainerOverrides = {}) {
@@ -164,6 +166,12 @@ export class Container {
   get projectContext(): ProjectContextService {
     this._projectContext ??= new ProjectContextService(this);
     return this._projectContext;
+  }
+
+  /** Blast radius reader shared by the blast routes' consumers (PR brief). */
+  get blast(): BlastService {
+    this._blast ??= new BlastService(this);
+    return this._blast;
   }
 
   /**

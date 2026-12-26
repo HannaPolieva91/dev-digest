@@ -1,6 +1,6 @@
 import type { Db } from '../../db/client.js';
 import * as t from '../../db/schema.js';
-import type { Finding, Intent, RunSummary, RunTrace } from '@devdigest/shared';
+import type { Finding, Intent, PrBrief, RunSummary, RunTrace } from '@devdigest/shared';
 
 /**
  * A2 — review data-access. The ONLY layer touching the DB for the review
@@ -21,6 +21,7 @@ export type ReviewRow = typeof t.reviews.$inferSelect;
 import * as reviewRepo from './repository/review.repo.js';
 import * as runRepo from './repository/run.repo.js';
 import * as pullRepo from './repository/pull.repo.js';
+import * as briefRepo from './repository/brief.repo.js';
 export type { IntentMeta, StoredIntent } from './repository/pull.repo.js';
 import type { IntentMeta, StoredIntent } from './repository/pull.repo.js';
 
@@ -142,6 +143,17 @@ export class ReviewRepository {
   /** PR commit messages, oldest first. */
   getPrCommits(prId: string): Promise<{ message: string }[]> {
     return pullRepo.getPrCommits(this.db, prId);
+  }
+
+  // ---- PR brief ------------------------------------------------------------
+
+  /** Stored brief JSON (unvalidated); undefined when none or the PR is not in this workspace. */
+  getBrief(workspaceId: string, prId: string): Promise<unknown | undefined> {
+    return briefRepo.getBriefJson(this.db, workspaceId, prId);
+  }
+
+  upsertBrief(prId: string, brief: PrBrief): Promise<void> {
+    return briefRepo.upsertBrief(this.db, prId, brief);
   }
 
   // ---- observability: agent_runs + run_traces ----------------------------

@@ -20,6 +20,8 @@ import {
   Settings,
   Repo,
   PrDetail,
+  PrBrief,
+  PrBriefResponse,
 } from '@devdigest/shared';
 
 /**
@@ -316,5 +318,71 @@ describe('project context contracts', () => {
     expect(SetContextBody.safeParse({ repoId, paths: many }).success).toBe(false);
     expect(SetContextBody.safeParse({ repoId, paths: many.slice(0, 20) }).success).toBe(true);
     expect(SetContextBody.safeParse({ repoId, paths: ['docs/a.md', 'docs/a.md'] }).success).toBe(false);
+  });
+});
+
+describe('PrBrief contract', () => {
+  const full = {
+    summary: 'Adds retry to the webhook handler.',
+    intent: { intent: 'Retry webhooks', in_scope: ['retry'], out_of_scope: [] },
+    blast: {
+      changed_symbols: [{ name: 'handleWebhook', file: 'src/a.ts', kind: 'function' }],
+      downstream: [],
+      summary: '1 symbol changed',
+    },
+    risks: {
+      risks: [
+        { kind: 'data', title: 'Double send', explanation: 'May resend.', severity: 'high', file_refs: ['src/a.ts'] },
+      ],
+    },
+    review_focus: [{ file: 'src/a.ts', line: 12, reason: 'Core change' }],
+    head_sha: 'a1b2c3d4e5f6',
+    generated_at: '2026-12-12T10:00:00+01:00',
+    missing_inputs: [],
+  };
+  const empty = {
+    ...full,
+    intent: null,
+    blast: null,
+    risks: { risks: [] },
+    review_focus: [],
+    missing_inputs: ['intent', 'blast', 'specs'],
+  };
+
+  it('parses a full brief', () => {
+    expect(PrBrief.safeParse(full).success).toBe(true);
+  });
+
+  it('parses a brief without intent, blast, risks or focus', () => {
+    expect(PrBrief.safeParse(empty).success).toBe(true);
+  });
+
+  it('rejects invalid briefs', () => {
+    const bad: Record<string, unknown> = {
+      'empty summary': { ...full, summary: '' },
+      'risk without refs': {
+        ...full,
+        risks: { risks: [{ ...full.risks.risks[0], file_refs: [] }] },
+      },
+      'focus line 0': { ...full, review_focus: [{ file: 'a.ts', line: 0, reason: 'r' }] },
+      'focus empty reason': { ...full, review_focus: [{ file: 'a.ts', line: 1, reason: '' }] },
+      'duplicate missing_inputs': { ...full, missing_inputs: ['specs', 'specs'] },
+      'unknown missing_inputs': { ...full, missing_inputs: ['history'] },
+      'empty head_sha': { ...full, head_sha: '' },
+      'bad generated_at': { ...full, generated_at: 'yesterday' },
+    };
+    for (const [name, v] of Object.entries(bad)) {
+      expect(PrBrief.safeParse(v).success, name).toBe(false);
+    }
+  });
+
+  it('rejects the old shape without summary', () => {
+    const old = { intent: full.intent, blast: full.blast, risks: full.risks, history: { history: [] } };
+    expect(PrBrief.safeParse(old).success).toBe(false);
+  });
+
+  it('PrBriefResponse requires stale', () => {
+    expect(PrBriefResponse.safeParse(full).success).toBe(false);
+    expect(PrBriefResponse.safeParse({ ...full, stale: true }).success).toBe(true);
   });
 });

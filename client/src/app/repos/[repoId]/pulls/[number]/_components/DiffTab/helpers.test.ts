@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { FindingRecord, PrFile, ReviewRecord, SmartDiffResponse, SmartDiffRole } from "@devdigest/shared";
-import { filesWithFindingsCount, groupFilesByRole, hasReviewRun, latestFindings } from "./helpers";
+import { filesWithFindingsCount, groupFilesByRole, hasReviewRun, latestFindings, parseFocusLine, resolveDiffFocus } from "./helpers";
 
 const file = (path: string): PrFile => ({ path, additions: 1, deletions: 0, patch: null });
 
@@ -101,5 +101,23 @@ describe("hasReviewRun / latestFindings", () => {
     const ids = latestFindings([oldA, newA, onlyB, summary]).map((f) => f.id).sort();
     expect(ids).toEqual(["b", "newA"]);
     expect(latestFindings(undefined)).toEqual([]);
+  });
+});
+
+describe("parseFocusLine", () => {
+  it("accepts positive integers only", () => {
+    expect(parseFocusLine("12")).toBe(12);
+    for (const bad of ["0", "-3", "1.5", "abc", "1e3", "", null]) expect(parseFocusLine(bad)).toBeNull();
+  });
+});
+
+describe("resolveDiffFocus", () => {
+  const files = [file("src/a.ts")];
+  it("resolves none / notInDiff / focus", () => {
+    expect(resolveDiffFocus(null, "3", files)).toEqual({ kind: "none" });
+    expect(resolveDiffFocus("src/b.ts", "3", files)).toEqual({ kind: "notInDiff", file: "src/b.ts" });
+    expect(resolveDiffFocus("src/A.ts", null, files)).toEqual({ kind: "notInDiff", file: "src/A.ts" });
+    expect(resolveDiffFocus("src/a.ts", "12", files)).toEqual({ kind: "focus", focus: { file: "src/a.ts", line: 12 } });
+    expect(resolveDiffFocus("src/a.ts", "abc", files)).toEqual({ kind: "focus", focus: { file: "src/a.ts", line: null } });
   });
 });

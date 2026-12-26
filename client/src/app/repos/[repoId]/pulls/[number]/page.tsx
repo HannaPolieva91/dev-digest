@@ -144,7 +144,7 @@ export default function PRDetailPage() {
       />
 
       <div style={{ padding: "24px 32px 44px", display: "flex", flexDirection: "column", gap: 24, maxWidth: 1080, margin: "0 auto" }}>
-        {tab === "overview" && <OverviewTab prId={prId} prBody={pr.body} />}
+        {tab === "overview" && <OverviewTab prId={prId} prBody={pr.body} repoId={repoId} prNumber={pr.number} />}
 
         {tab === "findings" && (
           <FindingsTab
@@ -166,10 +166,13 @@ export default function PRDetailPage() {
 
         {tab === "diff" && (
           <DiffTab
+            key={`${search.get("file") ?? ""}:${search.get("line") ?? ""}`}
             prId={prId}
             filesCount={pr.files_count}
             files={pr.files}
             canComment={pr.status === "open"}
+            focusFile={search.get("file")}
+            focusLine={search.get("line")}
           />
         )}
       </div>

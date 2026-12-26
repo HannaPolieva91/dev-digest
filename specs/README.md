@@ -155,3 +155,4 @@ checks the requirement → task → test → commit matrix.
 Older cross-module specs still live in their main module:
 
 - [Conventions Extractor](../server/specs/conventions-extractor.md) — server + client
+- [PR Brief card (PR Why + Risk Brief)](../server/specs/pr-brief.md) — server + client · draft

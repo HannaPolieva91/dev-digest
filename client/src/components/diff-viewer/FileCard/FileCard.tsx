@@ -8,7 +8,7 @@ import { Icon, SEV } from "@devdigest/ui";
 import type { FindingRecord } from "@devdigest/shared";
 import type { PrFile } from "@/lib/types";
 import { AUTO_EXPAND_MAX_LINES } from "../constants";
-import { parsePatch, type Line } from "../helpers";
+import { isLineShown, parsePatch, type Line } from "../helpers";
 import {
   buildThreads,
   keysForLine,
@@ -45,16 +45,33 @@ export function FileCard({
   file,
   commenting,
   findings,
+  focused = false,
+  focusLine = null,
 }: {
   file: PrFile;
   commenting?: DiffCommentApi;
   findings?: DiffFindingApi;
+  /** Deep-link target: starts open and scrolls into view on mount. */
+  focused?: boolean;
+  focusLine?: number | null;
 }) {
   const t = useTranslations("shell");
   const [open, setOpen] = React.useState(
-    (file.additions ?? 0) + (file.deletions ?? 0) <= AUTO_EXPAND_MAX_LINES
+    focused || (file.additions ?? 0) + (file.deletions ?? 0) <= AUTO_EXPAND_MAX_LINES
   );
   const lines = React.useMemo(() => parsePatch(file.patch), [file.patch]);
+
+  // Deep link: the row to highlight (add/ctx line with that new-file number), or an
+  // outside-hunks note when the line is not rendered. No line → just the header.
+  const lineShown = focused && focusLine !== null && isLineShown(lines, focusLine);
+  const focusIndex = lineShown ? lines.findIndex((l) => (l.kind === "add" || l.kind === "ctx") && l.newNo === focusLine) : -1;
+  const lineOutside = focused && focusLine !== null && !lineShown;
+  const headerRef = React.useRef<HTMLDivElement>(null);
+  const focusRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (!focused) return;
+    (focusRef.current ?? headerRef.current)?.scrollIntoView({ block: "center" });
+  }, [focused]);
 
   // Group this file's comments into threads, then split into ones we can anchor
   // to a rendered line vs. "outdated" (GitHub dropped the line / it's not here).
@@ -87,7 +104,7 @@ export function FileCard({
 
   return (
     <div style={s.fileCard}>
-      <div onClick={() => setOpen((o) => !o)} style={s.fileHeader}>
+      <div ref={headerRef} onClick={() => setOpen((o) => !o)} style={s.fileHeader}>
         <Icon.ChevronRight size={13} style={chevronFor(open)} />
         <Icon.FileText size={14} style={s.fileIcon} />
         <span className="mono" style={s.filePath}>
@@ -115,6 +132,11 @@ export function FileCard({
       </div>
       {open && (
         <div style={s.fileBody}>
+          {lineOutside && (
+            <div role="status" style={s.focusNote}>
+              {t("diffViewer.focusLineOutside", { line: focusLine })}
+            </div>
+          )}
           {lines.length === 0 ? (
             <div style={s.noDiff}>{t("diffViewer.noDiffText")}</div>
           ) : (
@@ -127,6 +149,8 @@ export function FileCard({
                 commenting={commenting}
                 lineFindings={findingsForLine(ln, matchedFindings)}
                 findingApi={findings}
+                focusRef={i === focusIndex ? focusRef : undefined}
+                focused={i === focusIndex}
               />
             ))
           )}

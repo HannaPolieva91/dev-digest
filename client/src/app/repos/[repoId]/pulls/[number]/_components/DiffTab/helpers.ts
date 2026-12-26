@@ -1,5 +1,6 @@
 /* Pure helpers for the Files changed tab (Smart Diff): grouping and counting. */
 import type { FindingRecord, PrFile, ReviewRecord, SmartDiffResponse, SmartDiffRole } from "@devdigest/shared";
+import type { DiffFocus } from "@/components/diff-viewer";
 import { isCountedFinding } from "@/lib/findings";
 import { latestReviewPerAgent } from "@/lib/findings";
 
@@ -37,4 +38,21 @@ export function hasReviewRun(reviews: ReviewRecord[] | undefined): boolean {
 export function filesWithFindingsCount(files: PrFile[], findings: FindingRecord[]): number {
   const paths = new Set(findings.filter(isCountedFinding).map((f) => f.file));
   return files.filter((f) => paths.has(f.path)).length;
+}
+
+/** `line` URL param → positive integer, else null (EC-14). */
+export function parseFocusLine(raw: string | null): number | null {
+  return raw !== null && /^[1-9][0-9]{0,8}$/.test(raw) ? Number(raw) : null;
+}
+
+export type DiffFocusState =
+  | { kind: "none" }
+  | { kind: "notInDiff"; file: string }
+  | { kind: "focus"; focus: DiffFocus };
+
+/** Resolve the `file`/`line` URL params against the PR's files (exact path match). */
+export function resolveDiffFocus(file: string | null, line: string | null, files: PrFile[]): DiffFocusState {
+  if (file === null) return { kind: "none" };
+  if (!files.some((f) => f.path === file)) return { kind: "notInDiff", file };
+  return { kind: "focus", focus: { file, line: parseFocusLine(line) } };
 }
