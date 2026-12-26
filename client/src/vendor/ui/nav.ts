@@ -23,6 +23,7 @@ export const NAV: NavGroup[] = [
     section: "WORKSPACE",
     items: [
       { key: "pulls", label: "Pull Requests", icon: "GitPullRequest", href: "/repos/:repoId/pulls", gKey: "p" },
+      { key: "multi-agent", label: "Multi-Agent Review", icon: "Cpu", href: "/repos/:repoId/multi-agent" },
     ],
   },
   {
