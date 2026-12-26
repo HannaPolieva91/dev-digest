@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback } from "react";
+import { useTranslations } from "next-intl";
 import { Icon, Avatar, Badge, Button, Tabs } from "@devdigest/ui";
 import { RunReviewDropdown } from "../RunReviewDropdown";
 import { s } from "./styles";
@@ -16,6 +17,7 @@ interface PrDetailHeaderProps {
   onSetTab: (tab: string) => void;
   onRunStart: () => void;
   onRunsStarted: () => void;
+  onOpenMultiAgent: () => void;
 }
 
 export function PrDetailHeader({
@@ -27,7 +29,9 @@ export function PrDetailHeader({
   onSetTab,
   onRunStart,
   onRunsStarted,
+  onOpenMultiAgent,
 }: PrDetailHeaderProps) {
+  const t = useTranslations("prReview");
   const handleRunStart = useCallback(() => {
     onRunStart();
   }, [onRunStart]);
@@ -89,9 +93,13 @@ export function PrDetailHeader({
           >
             View on GitHub
           </Button>
+          <Button kind="ghost" size="sm" icon="Cpu" onClick={onOpenMultiAgent}>
+            {t("runReview.multiAgentView")}
+          </Button>
           {prId && (
             <RunReviewDropdown
               prId={prId}
+              prNumber={pr.number}
               warnMerged={pr.status === "merged" || pr.status === "closed"}
               onRunStart={handleRunStart}
               onRunsStarted={handleRunsStarted}

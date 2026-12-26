@@ -31,6 +31,7 @@ export function FindingCard({
   pending,
   repoFullName,
   headSha,
+  evalCase,
 }: {
   f: FindingRecord;
   focused?: boolean;
@@ -39,6 +40,8 @@ export function FindingCard({
   pending?: boolean;
   repoFullName?: string | null;
   headSha?: string | null;
+  /** When given, the card also offers "Turn into eval case" (and the not-yet-available Learn). */
+  evalCase?: { state: "idle" | "pending" | "saved"; onCreate: () => void };
 }) {
   const t = useTranslations("prReview");
   const [expanded, setExpanded] = React.useState(defaultExpanded ?? false);
@@ -71,7 +74,18 @@ export function FindingCard({
             <ConfidenceNum value={f.confidence} />
           </div>
         </div>
-        <Icon.ChevronDown size={16} style={s.chevron(expanded)} />
+        <button
+          type="button"
+          aria-expanded={expanded}
+          aria-label={t("finding.toggle", { title: f.title })}
+          onClick={(e) => {
+            e.stopPropagation();
+            setExpanded((v) => !v);
+          }}
+          style={s.toggle}
+        >
+          <Icon.ChevronDown size={16} style={s.chevron(expanded)} />
+        </button>
       </div>
 
       {expanded && (
@@ -109,6 +123,29 @@ export function FindingCard({
             >
               {t("finding.dismiss")}
             </Button>
+            {evalCase && (
+              <>
+                <Button kind="ghost" size="sm" icon="Brain" disabled title={t("finding.learnUnavailable")}>
+                  {t("finding.learn")}
+                </Button>
+                {evalCase.state === "saved" ? (
+                  <span role="status" style={s.evalSaved}>
+                    <Icon.Check size={13} />
+                    {t("finding.evalSaved")}
+                  </span>
+                ) : (
+                  <Button
+                    kind="ghost"
+                    size="sm"
+                    icon="FlaskConical"
+                    loading={evalCase.state === "pending"}
+                    onClick={evalCase.onCreate}
+                  >
+                    {t("finding.toEvalCase")}
+                  </Button>
+                )}
+              </>
+            )}
           </div>
         </div>
       )}

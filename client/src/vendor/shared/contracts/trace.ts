@@ -90,6 +90,9 @@ export const RunTrace = z.object({
     model: z.string(),
     pr: z.number().int().nullish(),
     source: z.enum(['local', 'ci']).default('local'),
+    // Optional: only CI runs record these; older traces lack them.
+    runner_version: z.string().optional(),
+    commit_sha: z.string().optional(),
   }),
   stats: RunStats,
   prompt_assembly: PromptAssembly,

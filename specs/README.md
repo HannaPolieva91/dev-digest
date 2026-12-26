@@ -151,6 +151,8 @@ checks the requirement → task → test → commit matrix.
 ## Index
 
 - [Project Context — attach repo docs to agents and skills (N6)](2026-12-12-project-context.md) — server + client (+ reviewer-core, pending Q4) · draft
+- [Multi-Agent Review](multi-agent-review.md) — server + client · draft
+- [Export to CI](export-to-ci.md) — server + client + agent-runner · draft
 
 Older cross-module specs still live in their main module:
 

@@ -15,5 +15,7 @@ export function useRunTrace(runId: string | null | undefined, enabled = true) {
     queryFn: () => api.get<RunTrace>(`/runs/${runId}/trace`),
     enabled: !!runId && enabled,
     retry: false,
+    // The trace is stored a moment after the run ends: keep asking until it is there.
+    refetchInterval: (query) => (query.state.data ? false : 2000),
   });
 }

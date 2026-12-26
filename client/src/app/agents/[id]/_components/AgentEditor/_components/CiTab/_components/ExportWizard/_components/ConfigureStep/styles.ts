@@ -1,0 +1,78 @@
+import type { CSSProperties } from "react";
+
+export const s = {
+  wrap: { maxWidth: 600 } satisfies CSSProperties,
+  edited: {
+    display: "flex",
+    alignItems: "center",
+    gap: 10,
+    marginBottom: 16,
+    fontSize: 12,
+    color: "var(--warn)",
+  } satisfies CSSProperties,
+  fieldset: { border: "none", padding: 0, margin: "0 0 20px", minWidth: 0 } satisfies CSSProperties,
+  legend: {
+    padding: 0,
+    marginBottom: 8,
+    fontSize: 13,
+    fontWeight: 600,
+    color: "var(--text-secondary)",
+  } satisfies CSSProperties,
+  chips: { display: "flex", flexWrap: "wrap", gap: 7 } satisfies CSSProperties,
+  chip: (active: boolean, disabled: boolean) =>
+    ({
+      position: "relative",
+      display: "inline-flex",
+      alignItems: "center",
+      gap: 8,
+      padding: "5px 12px",
+      borderRadius: 6,
+      fontSize: 13,
+      fontWeight: 500,
+      border: "1px solid " + (active ? "var(--accent)" : "var(--border)"),
+      background: active ? "var(--accent-bg)" : "transparent",
+      color: active ? "var(--accent-text)" : "var(--text-secondary)",
+      opacity: disabled ? 0.6 : 1,
+    }) satisfies CSSProperties,
+  // Invisible but covering the chip, so the global focus ring draws around it.
+  chipInput: {
+    appearance: "none",
+    position: "absolute",
+    inset: 0,
+    margin: 0,
+    borderRadius: 6,
+    background: "transparent",
+    cursor: "pointer",
+  } satisfies CSSProperties,
+  secrets: { border: "1px solid var(--border)", borderRadius: 7, overflow: "hidden" } satisfies CSSProperties,
+  secret: (last: boolean) =>
+    ({
+      display: "flex",
+      alignItems: "center",
+      gap: 10,
+      padding: "9px 12px",
+      borderBottom: last ? "none" : "1px solid var(--border)",
+      background: "var(--bg-elevated)",
+    }) satisfies CSSProperties,
+  secretName: { fontSize: 12, fontWeight: 600, width: 160 } satisfies CSSProperties,
+  secretNote: { flex: 1, fontSize: 12, color: "var(--text-muted)" } satisfies CSSProperties,
+  hint: { fontSize: 12, color: "var(--text-muted)", marginTop: 8, lineHeight: 1.45 } satisfies CSSProperties,
+  radios: { display: "flex", flexDirection: "column", gap: 7 } satisfies CSSProperties,
+  radio: {
+    display: "flex",
+    alignItems: "center",
+    gap: 9,
+    fontSize: 13,
+    color: "var(--text-secondary)",
+    cursor: "pointer",
+  } satisfies CSSProperties,
+  radioInput: { width: 16, height: 16, margin: 0, accentColor: "var(--accent)" } satisfies CSSProperties,
+  merge: {
+    padding: "11px 13px",
+    borderRadius: 8,
+    border: "1px solid var(--border)",
+    background: "var(--bg-surface)",
+  } satisfies CSSProperties,
+  mergeTitle: { fontSize: 13, fontWeight: 600 } satisfies CSSProperties,
+  mergeText: { fontSize: 11.5, color: "var(--text-muted)", lineHeight: 1.5 } satisfies CSSProperties,
+} as const;

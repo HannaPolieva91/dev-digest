@@ -46,7 +46,7 @@ export default function RunTraceDrawer({
   const { events, running: liveRunning } = useRunEvents(running ? [runId] : []);
   // Load the persisted trace once we're not (or no longer) running.
   const stillRunning = running && liveRunning;
-  const { data: trace, isLoading } = useRunTrace(runId, !stillRunning);
+  const { data: trace, errorUpdateCount } = useRunTrace(runId, !stillRunning);
 
   // Copy the model's raw output to the clipboard (footer button), with a brief
   // visual confirmation. Disabled until the trace (and its raw output) loads.
@@ -61,7 +61,8 @@ export default function RunTraceDrawer({
   const log: LogLine[] = eventsToLog(events);
   // When historical, fall back to the trace's persisted log for the Live-log tab.
   const persistedLog: LogLine[] = traceLog(trace);
-  const shownLog = running ? log : persistedLog;
+  // A run that just ended has no stored trace for a moment: keep the live lines until it does.
+  const shownLog = running || !trace ? log : persistedLog;
 
   const prCtx = prNumber != null ? `${t("drawer.pr", { number: prNumber })} · ` : "";
   const subtitle = `${prCtx}${stillRunning ? t("drawer.running") : t("drawer.completed")}`;
@@ -89,14 +90,17 @@ export default function RunTraceDrawer({
       <Tabs tabs={[...TABS]} value={tab} onChange={setTab} pad="0" />
       <div style={s.tabBody}>
         {tab === "trace" ? (
-          isLoading && !trace ? (
-            <div style={s.emptyNote}>
-              {stillRunning ? t("drawer.tracePending") : t("drawer.loadingTrace")}
-            </div>
-          ) : trace ? (
+          trace ? (
             <TraceBody trace={trace} findings={findings} />
           ) : (
-            <div style={s.emptyNote}>{t("drawer.noTrace")}</div>
+            // The hook polls until the trace exists, so go by "has ever failed", not by isLoading.
+            <div style={s.emptyNote}>
+              {stillRunning
+                ? t("drawer.tracePending")
+                : errorUpdateCount > 0
+                  ? t("drawer.noTrace")
+                  : t("drawer.loadingTrace")}
+            </div>
           )
         ) : (
           <LiveLogStream log={shownLog} running={stillRunning} height={LOG_HEIGHT} />

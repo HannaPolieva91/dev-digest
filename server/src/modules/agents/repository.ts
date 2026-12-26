@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, lte, sql } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import * as t from '../../db/schema.js';
 import type { CiFailOn, Provider, ReviewStrategy } from '@devdigest/shared';
@@ -76,6 +76,48 @@ export class AgentsRepository {
       .from(t.agents)
       .where(and(eq(t.agents.workspaceId, workspaceId), eq(t.agents.id, id)));
     return row;
+  }
+
+  /**
+   * Averages over each agent's last `window` successful local runs. Every agent
+   * of the workspace gets a row; `runs` = how many were used.
+   */
+  async runEstimates(
+    workspaceId: string,
+    window: number,
+  ): Promise<{ agentId: string; runs: number; avgDurationMs: number | null; avgCostUsd: number | null }[]> {
+    const recent = this.db
+      .select({
+        agentId: t.agentRuns.agentId,
+        durationMs: t.agentRuns.durationMs,
+        costUsd: t.agentRuns.costUsd,
+        position:
+          sql<number>`row_number() over (partition by ${t.agentRuns.agentId} order by ${t.agentRuns.ranAt} desc)`.as(
+            'position',
+          ),
+      })
+      .from(t.agentRuns)
+      .where(
+        and(
+          eq(t.agentRuns.workspaceId, workspaceId),
+          eq(t.agentRuns.status, 'done'),
+          eq(t.agentRuns.source, 'local'),
+          isNotNull(t.agentRuns.agentId),
+        ),
+      )
+      .as('recent');
+    return this.db
+      .select({
+        agentId: t.agents.id,
+        runs: sql<number>`count(${recent.agentId})::int`,
+        // avg() of an integer is `numeric`, which arrives as a string.
+        avgDurationMs: sql<number | null>`avg(${recent.durationMs})::float8`,
+        avgCostUsd: sql<number | null>`avg(${recent.costUsd})::float8`,
+      })
+      .from(t.agents)
+      .leftJoin(recent, and(eq(recent.agentId, t.agents.id), lte(recent.position, window)))
+      .where(eq(t.agents.workspaceId, workspaceId))
+      .groupBy(t.agents.id);
   }
 
   /** Delete an agent (scoped to workspace). Versions/skill-links cascade;

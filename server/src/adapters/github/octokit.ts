@@ -277,13 +277,16 @@ export class OctokitGitHubClient implements GitHubClient {
           const g = this.octokit.rest.git;
 
           // Parent commit: the target branch if it already exists, else the base.
-          let parentSha: string;
-          let branchExists = false;
+          // `from_base` always builds on the base, restarting an existing branch.
+          let branchSha: string | undefined;
           try {
             const ref = await g.getRef({ owner, repo: name, ref: `heads/${payload.branch}` });
-            parentSha = ref.data.object.sha;
-            branchExists = true;
+            branchSha = ref.data.object.sha;
           } catch {
+            // no such branch yet
+          }
+          let parentSha = payload.from_base ? undefined : branchSha;
+          if (!parentSha) {
             const baseRef = await g.getRef({ owner, repo: name, ref: `heads/${payload.base}` });
             parentSha = baseRef.data.object.sha;
           }
@@ -310,7 +313,7 @@ export class OctokitGitHubClient implements GitHubClient {
             parents: [parentSha],
           });
 
-          if (branchExists) {
+          if (branchSha) {
             await g.updateRef({
               owner,
               repo: name,

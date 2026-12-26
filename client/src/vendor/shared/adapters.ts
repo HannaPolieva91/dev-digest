@@ -119,6 +119,23 @@ export interface OpenPrPayload {
   body: string;
 }
 
+/** A single file to write in a commit (path relative to repo root + UTF-8 text). */
+export interface CommitFile {
+  path: string;
+  contents: string;
+}
+
+export interface CommitFilesPayload {
+  /** Branch to create-or-update with the commit (e.g. "devdigest/ci"). */
+  branch: string;
+  /** Base branch to fork from when `branch` does not yet exist (e.g. "main"). */
+  base: string;
+  message: string;
+  files: CommitFile[];
+  /** Restart the branch from `base` instead of adding to it. */
+  from_base?: boolean;
+}
+
 export interface GitHubClient {
   listPullRequests(repo: RepoRef): Promise<PrMeta[]>;
   getPullRequest(repo: RepoRef, n: number): Promise<PrDetail>;
@@ -135,6 +152,37 @@ export interface GitHubClient {
   getIssue(repo: RepoRef, n: number): Promise<IssueMeta>;
   /** GET /user — for "posting as @user". */
   currentLogin(): Promise<string>;
+}
+
+/** One GitHub Actions workflow run, as much of it as CI ingest needs. */
+export interface WorkflowRun {
+  id: number;
+  attempt: number;
+  status: string | null;
+  conclusion: string | null;
+  event: string;
+  workflowPath: string;
+  repositoryId: number;
+  headRepositoryId: number | null;
+  headSha: string;
+  prNumber: number | null;
+  url: string;
+  startedAt: string | null;
+  updatedAt: string;
+}
+
+export interface GitHubActionsClient {
+  /** Newest first. `workflowFile` is a file name, e.g. "devdigest-review.yml". */
+  listWorkflowRuns(repo: RepoRef, workflowFile: string, limit: number): Promise<WorkflowRun[]>;
+  /** Zip bytes of the named artifact; null when absent. Throws when larger than maxBytes. */
+  downloadArtifact(
+    repo: RepoRef,
+    runId: number,
+    name: string,
+    maxBytes: number,
+  ): Promise<Uint8Array | null>;
+  /** File names directly in a folder at a branch; [] when the folder or branch is missing. */
+  listFolder(repo: RepoRef, branch: string, path: string): Promise<string[]>;
 }
 
 // ---------- Git (simple-git, heavy) ----------

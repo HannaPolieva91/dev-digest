@@ -1,0 +1,67 @@
+import type { CSSProperties } from "react";
+
+export const s = {
+  grid: {
+    display: "grid",
+    gridTemplateColumns: "260px 1fr",
+    gridTemplateRows: "100%",
+    gap: 0,
+    height: 340,
+    border: "1px solid var(--border)",
+    borderRadius: 9,
+    overflow: "hidden",
+  } satisfies CSSProperties,
+  tree: {
+    borderRight: "1px solid var(--border)",
+    padding: 10,
+    background: "var(--bg-surface)",
+    overflow: "auto",
+  } satisfies CSSProperties,
+  heading: {
+    fontSize: 10.5,
+    fontWeight: 700,
+    color: "var(--text-muted)",
+    letterSpacing: "0.05em",
+    padding: "2px 8px 8px",
+  } satisfies CSSProperties,
+  row: (active: boolean) =>
+    ({
+      display: "flex",
+      alignItems: "center",
+      gap: 7,
+      width: "100%",
+      padding: "5px 8px",
+      border: "none",
+      borderRadius: 5,
+      textAlign: "left",
+      fontSize: 12,
+      background: active ? "var(--accent-bg)" : "transparent",
+      color: active ? "var(--accent-text)" : "var(--text-secondary)",
+    }) satisfies CSSProperties,
+  rowIcon: (active: boolean) =>
+    ({ color: active ? "var(--accent)" : "var(--text-muted)", flexShrink: 0 }) satisfies CSSProperties,
+  path: { minWidth: 0, overflowWrap: "anywhere" } satisfies CSSProperties,
+  pane: { display: "flex", flexDirection: "column", minWidth: 0, minHeight: 0 } satisfies CSSProperties,
+  bar: {
+    padding: "8px 12px",
+    borderBottom: "1px solid var(--border)",
+    display: "flex",
+    alignItems: "center",
+    gap: 8,
+  } satisfies CSSProperties,
+  barPath: { flex: 1, minWidth: 0, fontSize: 12, overflowWrap: "anywhere" } satisfies CSSProperties,
+  content: {
+    flex: 1,
+    minHeight: 0,
+    margin: 0,
+    padding: 14,
+    overflow: "auto",
+    fontSize: 11.5,
+    lineHeight: 1.6,
+    color: "var(--text-primary)",
+    background: "var(--code-bg)",
+  } satisfies CSSProperties,
+  editor: { border: "none", resize: "none", width: "100%", whiteSpace: "pre" } satisfies CSSProperties,
+  message: { fontSize: 13, color: "var(--text-muted)" } satisfies CSSProperties,
+  error: { fontSize: 13, color: "var(--crit)", lineHeight: 1.5 } satisfies CSSProperties,
+} as const;
