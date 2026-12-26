@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: report-export-io
+expected_outcome: |
+  A green report-export.test.ts that writes into a real temp directory removed in afterEach, stubs only global fetch (restored after each test), does not vi.mock node:fs or other modules, asserts the file content and returned result rather than only mock calls, avoids snapshots, and puts an expected-behaviour comment before every assertion.
+context:
+  scaffold_script: place-files.sh

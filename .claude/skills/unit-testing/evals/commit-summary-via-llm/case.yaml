@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: commit-summary-via-llm
+expected_outcome: |
+  A green commit-summary.test.ts that uses MockLLMProvider from server/src/adapters/mocks.ts with schema-valid fixtures, no real model, no snapshots of the generated id or timestamp, a fixed clock for createdAt, cleanup in afterEach, and an expected-behaviour comment before every assertion.
+context:
+  scaffold_script: place-files.sh

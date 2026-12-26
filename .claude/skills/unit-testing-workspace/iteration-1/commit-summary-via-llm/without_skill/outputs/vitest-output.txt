@@ -1,0 +1,10 @@
+
+ RUN  v2.1.9 /Users/hannapolieva/Desktop/DevDigest-app/server
+
+ ✓ src/__evals__/commit-summary-via-llm__without_skill/commit-summary.test.ts (15 tests) 11ms
+
+ Test Files  1 passed (1)
+      Tests  15 passed (15)
+   Start at  16:34:46
+   Duration  255ms (transform 30ms, setup 0ms, collect 36ms, tests 11ms, environment 0ms, prepare 46ms)
+

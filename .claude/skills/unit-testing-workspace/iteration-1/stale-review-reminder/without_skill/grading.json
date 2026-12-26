@@ -1,0 +1,45 @@
+{
+  "expectations": [
+    {
+      "text": "The vitest run of stale-reviews.test.ts passes with no failing tests",
+      "passed": true,
+      "evidence": "Tests  17 passed (17)"
+    },
+    {
+      "text": "stale-reviews.test.ts freezes the clock with vi.setSystemTime on a literal date, and never calls new Date() or Date.now() without arguments",
+      "passed": true,
+      "evidence": "setSystemTime literal: setSystemTime(NOW; bare now calls: 0"
+    },
+    {
+      "text": "stale-reviews.test.ts drives scheduleReminder with fake timers (vi.advanceTimersByTime) and never waits on a real setTimeout",
+      "passed": true,
+      "evidence": "advance call: True; real wait: False"
+    },
+    {
+      "text": "stale-reviews.test.ts has an afterEach that restores real timers (vi.useRealTimers)",
+      "passed": true,
+      "evidence": "afterEach with useRealTimers found"
+    },
+    {
+      "text": "stale-reviews.test.ts uses no toMatchSnapshot or toMatchInlineSnapshot",
+      "passed": true,
+      "evidence": "no snapshot matchers"
+    },
+    {
+      "text": "Every expect in stale-reviews.test.ts is preceded by a comment stating the expected behaviour (directly, or heading a contiguous group of expects)",
+      "passed": false,
+      "evidence": "29 expect statements, 29 without a comment (lines [26, 30, 35, 40, 49, 54, 59, 69, 70, 74])"
+    }
+  ],
+  "summary": {
+    "passed": 5,
+    "failed": 1,
+    "total": 6,
+    "pass_rate": 0.83
+  },
+  "timing": {
+    "total_tokens": 76927,
+    "duration_ms": 39938,
+    "total_duration_seconds": 39.9
+  }
+}

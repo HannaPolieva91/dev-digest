@@ -1,0 +1,10 @@
+
+ RUN  v2.1.9 /Users/hannapolieva/Desktop/DevDigest-app/server
+
+ ✓ src/__evals__/stale-review-reminder__with_skill/stale-reviews.test.ts (14 tests) 7ms
+
+ Test Files  1 passed (1)
+      Tests  14 passed (14)
+   Start at  16:34:45
+   Duration  280ms (transform 28ms, setup 0ms, collect 27ms, tests 7ms, environment 0ms, prepare 46ms)
+
