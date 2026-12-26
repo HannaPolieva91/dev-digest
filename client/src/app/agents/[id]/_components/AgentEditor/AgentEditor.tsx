@@ -1,5 +1,5 @@
-/* AgentEditor — agent editor tabs: Config (model + system prompt) and Skills
-   (attach / enable / order). Evals/Stats/CI arrive with later milestones.
+/* AgentEditor — agent editor tabs: Config (model + system prompt), Skills
+   (attach / enable / order), Context and CI. Evals/Stats arrive later.
    Tab state lives in ?tab=. */
 "use client";
 
@@ -7,6 +7,7 @@ import React from "react";
 import { useTranslations } from "next-intl";
 import { Tabs } from "@devdigest/ui";
 import type { Agent } from "@devdigest/shared";
+import { CiTab } from "./_components/CiTab";
 import { ConfigTab } from "./_components/ConfigTab";
 import { ContextTab } from "./_components/ContextTab";
 import { SkillsTab } from "./_components/SkillsTab";
@@ -28,6 +29,7 @@ export function AgentEditor({ agent, tab, onTab }: { agent: Agent; tab: string; 
         </div>
         {tab === "skills" && <SkillsTab agent={agent} />}
         {tab === "context" && <ContextTab agent={agent} />}
+        {tab === "ci" && <CiTab key={agent.id} agent={agent} />}
       </div>
     </div>
   );

@@ -27,15 +27,16 @@ flowchart TD
   ONB["/onboarding<br/>add repo"] -->|"POST /repos"| API[("Fastify API")]
   PULLS --> PR["/pulls/:number<br/>review detail<br/>(overview · diff · findings)"]
 
-  AGENTS["/agents"] --> AGENT["/agents/:id<br/>editor (config · skills)"]
+  AGENTS["/agents"] --> AGENT["/agents/:id<br/>editor (config · skills · CI)"]
   SKILLS["/skills<br/>skill cards · preview · create · import"]
   CONV["/repos/:repoId/conventions<br/>extract · accept/reject/edit · create skill"]
   CTX["/repos/:repoId/context<br/>project docs · preview · used-by"]
   SETTINGS["/settings/:section<br/>API keys · models"]
+  CI["/ci-runs<br/>reviews run in CI"] -->|"GET /ci-runs · POST /ci-runs/refresh"| API
 
   PULLS -->|"GET /repos/:id/pulls · /repos/:id/index-state"| API
   PR -->|"GET /pulls/:id · /reviews · /pulls/:id/comments<br/>POST /pulls/:id/review · /findings/:id/(accept|dismiss)"| API
-  AGENTS -->|"/agents · /agents/:id · /agents/:id/skills"| API
+  AGENTS -->|"/agents · /agents/:id · /agents/:id/skills · /agents/:id/export-ci(/preview) · /agents/:id/ci-installations"| API
   SKILLS -->|"/skills · /skills/import/preview"| API
   CONV -->|"/repos/:id/conventions(/extract) · /conventions/:id · /skills"| API
   CTX -->|"/repos/:id/context(/doc) · /agents/:id/context · /skills/:id/context"| API

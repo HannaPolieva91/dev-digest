@@ -29,6 +29,13 @@ executed by the target repo's workflow as `node .devdigest/runner/index.js`.
    studio ingests — then **posts** to the PR (`github_review` | `pr_comment` |
    `none`) and **exits non-zero iff** the gate triggered `REQUEST_CHANGES`.
 
+The result also carries the PR head commit SHA, repository id, verdict, model,
+manifest version, token counts, grounding summary and `version` (the manifest's
+`runner_version`). If no reviewable file is left after stripping, no LLM call is
+made and the result has zero findings.
+
+The bundle is minified so the export PR's diff stays within GitHub's limits.
+
 All orchestration lives in `src/run.ts` (`runCi`), which takes every side effect
 (fs, `fetch`, LLM provider, clock, diff retrieval) as an injectable dependency so
 it can be unit-tested hermetically. `src/index.ts` only wires those to the real
@@ -74,7 +81,7 @@ sibling requirement is a **build/dev-time** requirement only.
 pnpm install        # install deps (yaml, zod + dev tooling)
 pnpm typecheck      # tsc --noEmit -p tsconfig.json
 pnpm test           # vitest run (hermetic; LLM stubbed, no network)
-pnpm build          # ncc build src/index.ts -o dist  →  dist/index.js
+pnpm build          # ncc build src/index.ts -o dist --minify  →  dist/index.js
 ```
 
 `dist/` and `node_modules/` are git-ignored — `dist/index.js` is a generated

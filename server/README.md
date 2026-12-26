@@ -74,6 +74,7 @@ flowchart TB
   end
   subgraph Agents["Agents"]
     agents["agents<br/>/agents · /agents/:id · /agents/:id/skills"]
+    ci["ci<br/>/agents/:id/export-ci/preview (POST) · /agents/:id/export-ci (POST)<br/>/agents/:id/ci-installations (GET) · /ci-runs (GET) · /ci-runs/refresh (POST)"]
     skills["skills<br/>/skills · /skills/stats · /skills/:id · /skills/:id/versions<br/>/skills/:id/versions/:v/restore · /skills/:id/prompt-block · /skills/import/preview"]
   end
   subgraph Intel["Repo intelligence"]

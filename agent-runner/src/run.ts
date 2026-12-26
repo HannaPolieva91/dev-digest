@@ -1,6 +1,12 @@
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import type { LLMProvider, GitHubReviewPayload, CiResultArtifact } from '@devdigest/shared';
-import { reviewPullRequest, toReviewPayload, gateTriggered, countBlockers } from '@devdigest/reviewer-core';
+import type { LLMProvider, GitHubReviewPayload, CiResultArtifact, Verdict } from '@devdigest/shared';
+import {
+  reviewPullRequest,
+  toReviewPayload,
+  gateTriggered,
+  countBlockers,
+  type ReviewOutcome,
+} from '@devdigest/reviewer-core';
 import { loadManifest } from './manifest.js';
 import { loadSkillBodies } from './skills.js';
 import { resolvePrContext, type CiEnv } from './context.js';
@@ -33,6 +39,27 @@ import { RunnerError } from './errors.js';
  */
 
 export type PostAs = 'github_review' | 'pr_comment' | 'none';
+
+/** The artifact's verdict is the deterministic review event, never the model's. */
+const VERDICT_BY_EVENT: Record<GitHubReviewPayload['event'], Verdict> = {
+  APPROVE: 'approve',
+  REQUEST_CHANGES: 'request_changes',
+  COMMENT: 'comment',
+};
+
+/** Outcome for a diff with nothing reviewable: no LLM call is made. */
+const EMPTY_OUTCOME: Pick<ReviewOutcome, 'review' | 'grounding' | 'tokensIn' | 'tokensOut' | 'costUsd'> = {
+  review: {
+    verdict: 'approve',
+    summary: 'No reviewable files in this pull request.',
+    score: 100,
+    findings: [],
+  },
+  grounding: '0/0 passed',
+  tokensIn: 0,
+  tokensOut: 0,
+  costUsd: 0,
+};
 
 export interface RunCiDeps {
   /** Directory containing `agents/` and `skills/` (checked-in `.devdigest/`). */
@@ -115,16 +142,19 @@ export async function runCi(deps: RunCiDeps): Promise<RunCiResult> {
     //    result is a valid zero-finding review, not an error — it flows through
     //    normally below).
     const start = now();
-    const outcome = await reviewPullRequest({
-      systemPrompt: manifest.system_prompt,
-      model: manifest.model,
-      diff,
-      llm: deps.llm,
-      strategy: manifest.strategy,
-      skills,
-      prDescription: ctx.body,
-      task: `Review PR #${ctx.prNumber}: ${ctx.title}`,
-    });
+    const outcome =
+      diff.files.length === 0
+        ? EMPTY_OUTCOME
+        : await reviewPullRequest({
+            systemPrompt: manifest.system_prompt,
+            model: manifest.model,
+            diff,
+            llm: deps.llm,
+            strategy: manifest.strategy,
+            skills,
+            prDescription: ctx.body,
+            task: `Review PR #${ctx.prNumber}: ${ctx.title}`,
+          });
     const durationMs = now() - start;
 
     // 5. Deterministic verdict/gate from GROUNDED findings + `ci_fail_on`
@@ -145,6 +175,15 @@ export async function runCi(deps: RunCiDeps): Promise<RunCiResult> {
       durationMs,
       agent: manifest.name,
       prNumber: ctx.prNumber,
+      commitSha: ctx.headSha,
+      repositoryId: ctx.repositoryId,
+      verdict: VERDICT_BY_EVENT[payload.event],
+      model: manifest.model,
+      manifestVersion: manifest.version,
+      runnerVersion: manifest.runner_version,
+      tokensIn: outcome.tokensIn,
+      tokensOut: outcome.tokensOut,
+      grounding: outcome.grounding,
     });
     writeFile(deps.resultPath, `${JSON.stringify(artifact, null, 2)}\n`);
 

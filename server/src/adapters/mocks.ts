@@ -8,6 +8,8 @@ import type {
   StructuredResult,
   Embedder,
   GitHubClient,
+  GitHubActionsClient,
+  WorkflowRun,
   RepoRef,
   PrMeta,
   PrDetail,
@@ -33,6 +35,7 @@ import type {
   SecretKey,
 } from '@devdigest/shared';
 import { parseUnifiedDiff } from './git/diff-parser.js';
+import { ValidationError } from '../platform/errors.js';
 import type { ProjectDocsReader, DocScanResult, DocReadResult } from './docs/index.js';
 
 /**
@@ -126,6 +129,37 @@ export interface MockGitHubOptions {
   login?: string;
   /** Existing inline review comments returned by listReviewComments. */
   comments?: PrReviewComment[];
+}
+
+export interface MockGitHubActionsOptions {
+  runs?: WorkflowRun[];
+  /** Artifact zip bytes by run id; a run without an entry has no artifact. */
+  artifacts?: Record<number, Uint8Array>;
+  /** File names `listFolder` returns for any branch and path. */
+  folder?: string[];
+}
+
+export class MockGitHubActionsClient implements GitHubActionsClient {
+  constructor(private opts: MockGitHubActionsOptions = {}) {}
+
+  async listWorkflowRuns(_repo: RepoRef, _workflowFile: string, limit: number): Promise<WorkflowRun[]> {
+    return (this.opts.runs ?? []).slice(0, limit);
+  }
+
+  async downloadArtifact(
+    _repo: RepoRef,
+    runId: number,
+    _name: string,
+    maxBytes: number,
+  ): Promise<Uint8Array | null> {
+    const bytes = this.opts.artifacts?.[runId] ?? null;
+    if (bytes && bytes.byteLength > maxBytes) throw new ValidationError('Artifact is too large');
+    return bytes;
+  }
+
+  async listFolder(_repo: RepoRef, _branch: string, _path: string): Promise<string[]> {
+    return this.opts.folder ?? [];
+  }
 }
 
 export class MockGitHubClient implements GitHubClient {
