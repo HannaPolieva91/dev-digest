@@ -79,6 +79,7 @@ least one argued mutation per run.
 - Write only test files, test fixtures and test helpers. Never production code, `@devdigest/shared`,
   migrations, `vitest.config.*`, `tsconfig*`, `package.json`, lockfiles, `client/src/test/setup.ts`,
   `e2e/run.ts`, snapshots. Needing one of those → report it.
+- Every test file starts with a `// Covers:` comment block that lists the behaviours the file checks.
 - **Never weaken a test to get green**: no removed or loosened assertions, no `.skip`/`.only`/`.todo`,
   no raised timeouts or retries, no snapshot updates. A correct test that fails stays failing and the
   run ends `SUSPECTED_BUG` with expected vs actual.
