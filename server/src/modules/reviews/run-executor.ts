@@ -33,12 +33,15 @@ export type RunOutcome = {
   findings: FindingRow[];
   grounding: string;
   raw: Review;
+  tokensIn: number;
+  tokensOut: number;
+  costUsd: number | null;
 };
 
 /**
  * Owns the background execution of queued agent runs (extracted from
- * ReviewService; behaviour unchanged). Loads the diff + intent once, then
- * map-reduces each agent, streaming events over the runBus and persisting each
+ * ReviewService). Loads the diff + intent once, then runs all agents of the
+ * launch concurrently, streaming events over the runBus and persisting each
  * review. Per-agent failures are isolated.
  */
 export class ReviewRunExecutor {
@@ -51,8 +54,9 @@ export class ReviewRunExecutor {
 
   /**
    * Background execution of the queued agent runs (NOT awaited by the route).
-   * Loads the diff + intent once, then map-reduces each agent, streaming events
-   * over the runBus and persisting each review. Per-agent failures are isolated.
+   * Loads the diff + intent once, then runs all agents concurrently, streaming
+   * events over the runBus and persisting each review. Per-agent failures are
+   * isolated. One 'review: launch finished' entry closes the launch.
    */
   async executeRuns(
     workspaceId: string,
@@ -95,6 +99,21 @@ export class ReviewRunExecutor {
       }
     };
 
+    const logFinished = (durationMs: number, outcomes: RunOutcome[]) => {
+      const costs = outcomes.flatMap((o) => (o.costUsd == null ? [] : [o.costUsd]));
+      logger?.info(
+        {
+          prId: pull.id,
+          agents: jobs.length,
+          durationMs,
+          costUsd: costs.length > 0 ? costs.reduce((a, b) => a + b, 0) : null,
+          tokensIn: outcomes.reduce((sum, o) => sum + o.tokensIn, 0),
+          tokensOut: outcomes.reduce((sum, o) => sum + o.tokensOut, 0),
+        },
+        'review: launch finished',
+      );
+    };
+
     let diff: UnifiedDiff;
     try {
       diff = await runLog.step('Loading PR diff', () => loadDiff(this.container, this.repo, workspaceId, pull, repo), {
@@ -103,6 +122,7 @@ export class ReviewRunExecutor {
     } catch (err) {
       runLog.error(`Failed to load PR diff: ${(err as Error).message}`);
       await failAll(`Failed to load PR diff: ${(err as Error).message}`);
+      logFinished(0, []);
       return;
     }
     runLog.info(`Diff ready — ${diff.files.length} changed file(s); starting ${jobs.length} agent run(s)`);
@@ -117,34 +137,43 @@ export class ReviewRunExecutor {
     if (!derivation) runLog.info('Intent unavailable — reviewing without it');
     const intentBlock = derivation?.block;
 
-    for (const { agent, runId } of jobs) {
-      const agentStart = Date.now();
-      logger?.info(
-        { runId, agent: agent.name, provider: agent.provider, model: agent.model, prId: pull.id },
-        `review: agent "${agent.name}" started (${agent.provider}/${agent.model})`,
-      );
-      try {
-        const outcome = await this.runOneAgent(workspaceId, pull, repo, diff, agent, runId, runLog, intentBlock);
+    const fanOutStart = Date.now();
+    const outcomes = await Promise.all(
+      jobs.map(async ({ agent, runId }) => {
+        const agentStart = Date.now();
         logger?.info(
-          {
-            runId,
-            agent: agent.name,
-            findings: outcome.findings.length,
-            grounding: outcome.grounding,
-            durationMs: Date.now() - agentStart,
-          },
-          `review: agent "${agent.name}" done — ${outcome.findings.length} finding(s)`,
+          { runId, agent: agent.name, provider: agent.provider, model: agent.model, prId: pull.id },
+          `review: agent "${agent.name}" started (${agent.provider}/${agent.model})`,
         );
-      } catch (err) {
-        // runOneAgent already persisted the failure/cancel (status + error +
-        // trace) and completed the bus; here we only log at the run level.
-        const cancelled = err instanceof RunCancelledError;
-        logger?.[cancelled ? 'info' : 'error'](
-          { runId, agent: agent.name, err: (err as Error).message, durationMs: Date.now() - agentStart },
-          `review: agent "${agent.name}" ${cancelled ? 'cancelled' : 'failed'}`,
-        );
-      }
-    }
+        try {
+          const outcome = await this.runOneAgent(workspaceId, pull, repo, diff, agent, runId, runLog, intentBlock);
+          logger?.info(
+            {
+              runId,
+              agent: agent.name,
+              findings: outcome.findings.length,
+              grounding: outcome.grounding,
+              durationMs: Date.now() - agentStart,
+            },
+            `review: agent "${agent.name}" done — ${outcome.findings.length} finding(s)`,
+          );
+          return outcome;
+        } catch (err) {
+          // runOneAgent already persisted the failure/cancel (status + error +
+          // trace) and completed the bus; here we only log at the run level.
+          const cancelled = err instanceof RunCancelledError;
+          logger?.[cancelled ? 'info' : 'error'](
+            { runId, agent: agent.name, err: (err as Error).message, durationMs: Date.now() - agentStart },
+            `review: agent "${agent.name}" ${cancelled ? 'cancelled' : 'failed'}`,
+          );
+          return null;
+        }
+      }),
+    );
+    logFinished(
+      Date.now() - fanOutStart,
+      outcomes.filter((o) => o !== null),
+    );
   }
 
   /** Execute a single agent's review against a PR, streaming progress. */
@@ -342,7 +371,7 @@ export class ReviewRunExecutor {
       await this.repo.saveRunTrace(runId, trace);
       this.container.runBus.complete(runId);
 
-      return { review, findings: findingRows, grounding, raw: outcome.review };
+      return { review, findings: findingRows, grounding, raw: outcome.review, tokensIn, tokensOut, costUsd };
     } catch (err) {
       // Failure/cancel: persist status + the error text + the log-so-far so the
       // run (and WHY it failed) is visible on the UI after a reload.
