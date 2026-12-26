@@ -1,6 +1,6 @@
 import type { Db } from '../../db/client.js';
 import * as t from '../../db/schema.js';
-import type { Finding, Intent, PrBrief, RunSummary, RunTrace } from '@devdigest/shared';
+import type { AgentColumn, Finding, Intent, PrBrief, RunSummary, RunTrace } from '@devdigest/shared';
 
 /**
  * A2 — review data-access. The ONLY layer touching the DB for the review
@@ -22,6 +22,10 @@ import * as reviewRepo from './repository/review.repo.js';
 import * as runRepo from './repository/run.repo.js';
 import * as pullRepo from './repository/pull.repo.js';
 import * as briefRepo from './repository/brief.repo.js';
+import * as multiRunRepo from './repository/multi-run.repo.js';
+import * as evalCaseRepo from './repository/eval-case.repo.js';
+export type { EvalCaseRow, NewEvalCase } from './repository/eval-case.repo.js';
+import type { EvalCaseRow, NewEvalCase } from './repository/eval-case.repo.js';
 export type { IntentMeta, StoredIntent } from './repository/pull.repo.js';
 import type { IntentMeta, StoredIntent } from './repository/pull.repo.js';
 
@@ -156,6 +160,32 @@ export class ReviewRepository {
     return briefRepo.upsertBrief(this.db, prId, brief);
   }
 
+  // ---- multi-agent runs ---------------------------------------------------
+
+  createMultiRun(workspaceId: string, prId: string): Promise<string> {
+    return multiRunRepo.createMultiRun(this.db, workspaceId, prId);
+  }
+
+  getPullByNumber(workspaceId: string, repoId: string, number: number): Promise<PullRow | undefined> {
+    return multiRunRepo.getPullByNumber(this.db, workspaceId, repoId, number);
+  }
+
+  /** Newest multi-run of a repo (or of one PR) that still has a run; null when none. */
+  latestMultiRun(
+    workspaceId: string,
+    repoId: string,
+    prId?: string,
+  ): Promise<{ id: string; pr_id: string; pr_number: number; ran_at: string; columns: AgentColumn[] } | null> {
+    return multiRunRepo.latestMultiRun(this.db, workspaceId, repoId, prId);
+  }
+
+  // ---- eval cases ----------------------------------------------------------
+
+  /** Store the case unless its id exists already; returns the stored row. */
+  createEvalCase(values: NewEvalCase): Promise<EvalCaseRow> {
+    return evalCaseRepo.createEvalCase(this.db, values);
+  }
+
   // ---- observability: agent_runs + run_traces ----------------------------
 
   /** Create an agent_runs row in `running` state; returns its id (= the runId). */
@@ -165,6 +195,7 @@ export class ReviewRepository {
     prId: string;
     provider: string | null;
     model: string | null;
+    multiAgentRunId?: string | null;
   }): Promise<string> {
     return runRepo.createAgentRun(this.db, values);
   }

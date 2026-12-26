@@ -57,6 +57,21 @@ export const s = {
     marginTop: 2,
     flexShrink: 0,
   }),
+  toggle: {
+    background: "none",
+    border: "none",
+    padding: 0,
+    display: "flex",
+    flexShrink: 0,
+    cursor: "pointer",
+  } satisfies CSSProperties,
+  evalSaved: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 6,
+    fontSize: 12.5,
+    color: "var(--ok)",
+  } satisfies CSSProperties,
   body: { padding: "14px 16px 16px", borderTop: "1px solid var(--border)" } satisfies CSSProperties,
   trifectaWrap: { marginBottom: 14 } satisfies CSSProperties,
   prose: {

@@ -1,6 +1,7 @@
 import type { Container } from '../../platform/container.js';
 import type {
   Agent,
+  AgentRunEstimate,
   AgentSkillLink,
   AgentVersion,
   CiFailOn,
@@ -11,6 +12,9 @@ import type {
 import { AgentsRepository, type SkillLinkInput } from './repository.js';
 import { ValidationError } from '../../platform/errors.js';
 import { toAgentDto, toAgentVersionDto } from './helpers.js';
+
+/** How many recent successful runs an estimate averages. */
+const ESTIMATE_RUNS = 5;
 
 /**
  * A2 — agents service. Business logic for the Agents tab + Agent Editor.
@@ -59,6 +63,17 @@ export class AgentsService {
   async list(workspaceId: string): Promise<Agent[]> {
     const rows = await this.repo.list(workspaceId);
     return rows.map(toAgentDto);
+  }
+
+  /** Average time and cost per agent, from stored runs only (no model call). */
+  async runEstimates(workspaceId: string): Promise<AgentRunEstimate[]> {
+    const rows = await this.repo.runEstimates(workspaceId, ESTIMATE_RUNS);
+    return rows.map((r) => ({
+      agent_id: r.agentId,
+      runs: r.runs,
+      avg_duration_ms: r.avgDurationMs == null ? null : Math.round(r.avgDurationMs),
+      avg_cost_usd: r.avgCostUsd,
+    }));
   }
 
   async get(workspaceId: string, id: string): Promise<Agent | undefined> {

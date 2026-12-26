@@ -1,15 +1,17 @@
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
-import { PrBriefResponse, RunRequest, SmartDiffResponse } from '@devdigest/shared';
+import { EvalCase, PrBriefResponse, RunRequest, SmartDiffResponse } from '@devdigest/shared';
 import type { RunEvent } from '@devdigest/shared';
 import { getContext } from '../_shared/context.js';
 import { IdParams } from '../_shared/schemas.js';
-import { NotFoundError } from '../../platform/errors.js';
+import { AppError, NotFoundError } from '../../platform/errors.js';
 import { ReviewService } from './service.js';
 
 /**
  * reviews module.
- *   POST   /pulls/:id/review  {agentId} | {all:true}  → run review(s); returns runs
+ *   POST   /pulls/:id/review  {agentId} | {all:true} | {agentIds}
+ *                                                      → run review(s); returns runs
+ *                                                        (agentIds also links them to a multi-run)
  *   GET    /runs/:id/events                            → SSE stream of RunEvent (replay-first)
  *   GET    /runs/:id/trace                             → the single-document RunTrace
  *   GET    /pulls/:id/reviews                          → persisted reviews + findings for a PR
@@ -19,6 +21,7 @@ import { ReviewService } from './service.js';
  *   GET    /pulls/:id/brief                            → stored PR brief + stale flag, or null (no model call)
  *   POST   /pulls/:id/brief                            → generate the PR brief (one model call)
  *   POST   /findings/:id/(accept|dismiss)              → finding actions
+ *   POST   /findings/:id/eval-case                     → store the finding as an eval case (no model call)
  */
 const FINDING_ACTIONS = ['accept', 'dismiss'] as const;
 export default async function reviewsRoutes(appBase: FastifyInstance) {
@@ -28,24 +31,39 @@ export default async function reviewsRoutes(appBase: FastifyInstance) {
 
   // ---- Run a review (manual trigger) -------------------------------
   // Tight per-route limit: each call can fan out to expensive LLM runs.
-  // Body stays a tolerant manual parse (both fields optional; empty body is OK).
+  // Body stays a tolerant manual parse (all fields optional; empty body is OK),
+  // answering 400 (not the schema's 422) for an invalid set of agents.
   app.post(
     '/pulls/:id/review',
     { schema: { params: IdParams }, config: { rateLimit: { max: 10, timeWindow: '1 minute' } } },
     async (req) => {
     const { workspaceId } = await getContext(container, req);
-    const body = RunRequest.parse(req.body ?? {});
+    const parsed = RunRequest.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      throw new AppError('invalid_run_request', 'Invalid run request', 400, parsed.error.issues);
+    }
+    const body = parsed.data;
+    if (body.agentIds && (body.agentId !== undefined || body.all !== undefined)) {
+      throw new AppError('invalid_run_request', 'agentIds cannot be combined with agentId or all', 400);
+    }
     const targets = await service.resolveTargets(workspaceId, {
       ...(body.agentId !== undefined ? { agentId: body.agentId } : {}),
       ...(body.all !== undefined ? { all: body.all } : {}),
+      ...(body.agentIds !== undefined ? { agentIds: body.agentIds } : {}),
     });
-    const { runs, reviews } = await service.runReview(
+    const { runs, reviews, multiAgentRunId } = await service.runReview(
       workspaceId,
       req.params.id,
       targets,
       req.log,
+      { multiAgent: body.agentIds !== undefined },
     );
-    return { pr_id: req.params.id, runs, reviews };
+    return {
+      pr_id: req.params.id,
+      runs,
+      reviews,
+      ...(multiAgentRunId ? { multi_agent_run_id: multiAgentRunId } : {}),
+    };
   });
 
   // ---- SSE: live run events (replay buffer first, then live; ends on done) -
@@ -203,4 +221,13 @@ export default async function reviewsRoutes(appBase: FastifyInstance) {
       return result;
     });
   }
+
+  app.post(
+    '/findings/:id/eval-case',
+    { schema: { params: IdParams, response: { 200: EvalCase } } },
+    async (req) => {
+      const { workspaceId } = await getContext(container, req);
+      return service.createEvalCase(workspaceId, req.params.id);
+    },
+  );
 }
