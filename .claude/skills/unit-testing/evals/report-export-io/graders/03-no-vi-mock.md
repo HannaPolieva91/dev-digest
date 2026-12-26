@@ -1,7 +1,9 @@
 ---
-type: llm
-focus: trace
+# No module is mocked.
+type: regex
+target: {source: file, path: report-export.test.ts}
+match: not_contains
 weight: 1
 ---
 
-report-export.test.ts does not call vi.mock on any module (fs or otherwise)
+vi\.(?:do)?[mM]ock\(

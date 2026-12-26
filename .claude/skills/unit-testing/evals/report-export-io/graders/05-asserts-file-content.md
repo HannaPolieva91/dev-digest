@@ -1,7 +1,9 @@
 ---
-type: llm
-focus: trace
+# The written markdown file is read back.
+type: regex
+target: {source: file, path: report-export.test.ts}
+match: contains
 weight: 1
 ---
 
-report-export.test.ts reads the written markdown file back and asserts its content
+\breadFile(?:Sync)?\(

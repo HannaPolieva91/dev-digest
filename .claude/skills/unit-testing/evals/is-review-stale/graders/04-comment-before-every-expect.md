@@ -1,7 +1,10 @@
 ---
-type: llm
-focus: trace
+# Every expect is directly preceded by a comment (consecutive expects under one comment are one group).
+type: regex
+target: {source: file, path: stale-review.test.ts}
+match: not_contains
+flags: m
 weight: 1
 ---
 
-Every expect is preceded by a comment stating the expected behaviour
+^(?![ \t]*(?://|/?\*|\)|\.|(?:await\s+)?expect\b))[^\n]*\S[^\n]*\n(?:[ \t]*\n)*[ \t]*(?:await\s+)?expect(?:\.\w+)?\(

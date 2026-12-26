@@ -1,7 +1,9 @@
 ---
-type: llm
-focus: trace
+# No module is mocked.
+type: regex
+target: {source: file, path: commit-summary.test.ts}
+match: not_contains
 weight: 1
 ---
 
-commit-summary.test.ts does not call vi.mock on any module
+vi\.(?:do)?[mM]ock\(

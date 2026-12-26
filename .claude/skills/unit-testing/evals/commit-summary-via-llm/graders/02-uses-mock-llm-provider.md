@@ -1,7 +1,9 @@
 ---
-type: llm
-focus: trace
+# MockLLMProvider is imported from the adapters/mocks module.
+type: regex
+target: {source: file, path: commit-summary.test.ts}
+match: contains
 weight: 1
 ---
 
-commit-summary.test.ts uses MockLLMProvider imported from server/src/adapters/mocks.ts as the LLM
+import[^;]*\bMockLLMProvider\b[^;]*from\s*['"][^'"]*adapters/mocks(?:\.js)?['"]

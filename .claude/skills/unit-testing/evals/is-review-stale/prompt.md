@@ -7,4 +7,4 @@ allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]
 
 Напиши юніт-тести для функції isReviewStale
 
-Input files: review-staleness.ts
+Input files: stale-review.ts

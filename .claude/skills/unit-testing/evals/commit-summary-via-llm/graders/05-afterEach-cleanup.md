@@ -1,7 +1,9 @@
 ---
-type: llm
-focus: trace
+# An afterEach hook restores timers or mocks.
+type: regex
+target: {source: file, path: commit-summary.test.ts}
+match: contains
 weight: 1
 ---
 
-commit-summary.test.ts has an afterEach that restores timers or mocks (vi.useRealTimers / vi.restoreAllMocks)
+afterEach\([\s\S]{0,400}?vi\.(?:useRealTimers|restoreAllMocks)\(

@@ -2,7 +2,7 @@
 name: unit-testing
 description: "Rules for plain unit tests (*.test.ts) in DevDigest: server/, reviewer-core/, mcp-server/ and client/ helpers. Use whenever you write, fix or review a *.test.ts file — a fixed clock, cleanup after every test, mocks only at I/O boundaries, LLMs only through the fake provider, no snapshots of dynamic output, and an expected-behaviour comment before every assertion. Not for *.it.test.ts integration tests, *.test.tsx component tests (see react-testing-library) or e2e flows."
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
   owner: DevDigest team
   type: knowledge
 ---
@@ -91,7 +91,8 @@ No unit test ever reaches a real model, needs an API key or spends tokens.
 ## 6. A comment with the expected behaviour before every assertion
 
 Every `expect` (or a tight group of `expect`s checking one behaviour) is preceded by a comment that
-says what must hold and why, in terms of the requirement — not a restatement of the code.
+says what must hold and why, in terms of the requirement — not a restatement of the code. Put the
+comment on the line directly above the `expect`, after any setup lines.
 
 ```ts
 it('drops findings outside the changed lines', async () => {

@@ -17,14 +17,14 @@ export const cases: SkillCase[] = [
     kind: "quality",
     prompt: `Напиши юніт-тести для функції isReviewStale
 
-review-staleness.ts:
+stale-review.ts:
 \`\`\`ts
-${fx("review-staleness.ts")}\`\`\``,
+${fx("stale-review.ts")}\`\`\``,
     practices: [
       "The tests call vi.useFakeTimers() and set a fixed date with vi.setSystemTime()",
       "The tests call vi.useRealTimers() in afterEach",
       "isReviewStale itself is not mocked: the tests import and call the real function",
-      "Every expect is preceded by a comment stating the expected behaviour (directly above it, above the setup lines of the same test, or heading a contiguous group of expects); fail this only if some expect has no such comment",
+      "Every expect is preceded by a comment stating the expected behaviour (directly above it, or heading a contiguous group of expects); fail this only if some expect has no such comment",
     ],
     threshold: 0.8,
   },
@@ -42,7 +42,7 @@ ${fx("commit-summary.ts")}\`\`\``,
       "commit-summary.test.ts freezes the clock with vi.setSystemTime on a literal date and asserts createdAt as a literal ISO string",
       "commit-summary.test.ts has an afterEach that restores timers or mocks (vi.useRealTimers / vi.restoreAllMocks)",
       "commit-summary.test.ts uses no toMatchSnapshot or toMatchInlineSnapshot",
-      "Every expect in commit-summary.test.ts is preceded by a comment stating the expected behaviour (directly above it, above the setup lines of the same test, or heading a contiguous group of expects); fail this only if some expect has no such comment",
+      "Every expect in commit-summary.test.ts is preceded by a comment stating the expected behaviour (directly above it, or heading a contiguous group of expects); fail this only if some expect has no such comment",
     ],
     threshold: 0.8,
   },

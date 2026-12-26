@@ -1,7 +1,9 @@
 ---
-type: llm
-focus: trace
+# No snapshot matchers.
+type: regex
+target: {source: file, path: commit-summary.test.ts}
+match: not_contains
 weight: 1
 ---
 
-commit-summary.test.ts uses no toMatchSnapshot or toMatchInlineSnapshot
+toMatch(?:Inline)?Snapshot\(

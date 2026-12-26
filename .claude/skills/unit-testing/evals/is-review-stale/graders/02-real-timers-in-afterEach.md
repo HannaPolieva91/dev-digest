@@ -1,7 +1,9 @@
 ---
-type: llm
-focus: trace
+# An afterEach hook calls vi.useRealTimers().
+type: regex
+target: {source: file, path: stale-review.test.ts}
+match: contains
 weight: 1
 ---
 
-The tests call vi.useRealTimers() in afterEach
+afterEach\([\s\S]{0,400}?vi\.useRealTimers\(

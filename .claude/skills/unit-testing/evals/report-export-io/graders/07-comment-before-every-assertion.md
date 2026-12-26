@@ -1,7 +1,10 @@
 ---
-type: llm
-focus: trace
+# Every expect is directly preceded by a comment (consecutive expects under one comment are one group).
+type: regex
+target: {source: file, path: report-export.test.ts}
+match: not_contains
+flags: m
 weight: 1
 ---
 
-Every expect in report-export.test.ts is preceded by a comment stating the expected behaviour (directly, or heading a contiguous group of expects)
+^(?![ \t]*(?://|/?\*|\)|\.|(?:await\s+)?expect\b))[^\n]*\S[^\n]*\n(?:[ \t]*\n)*[ \t]*(?:await\s+)?expect(?:\.\w+)?\(
