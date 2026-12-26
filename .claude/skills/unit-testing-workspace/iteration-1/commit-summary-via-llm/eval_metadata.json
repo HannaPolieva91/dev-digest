@@ -1,0 +1,13 @@
+{
+  "eval_name": "commit-summary-via-llm",
+  "prompt": "Напиши юніт-тести для summarizeCommits з commit-summary.ts. Тести поклади поруч у commit-summary.test.ts і переконайся, що вони проходять.",
+  "assertions": [
+    "The vitest run of commit-summary.test.ts passes with no failing tests",
+    "commit-summary.test.ts uses MockLLMProvider imported from server/src/adapters/mocks.ts as the LLM",
+    "commit-summary.test.ts does not call vi.mock on any module",
+    "commit-summary.test.ts freezes the clock with vi.setSystemTime on a literal date and asserts createdAt as a literal ISO string",
+    "commit-summary.test.ts has an afterEach that restores timers or mocks (vi.useRealTimers / vi.restoreAllMocks)",
+    "commit-summary.test.ts uses no toMatchSnapshot or toMatchInlineSnapshot",
+    "Every expect in commit-summary.test.ts is preceded by a comment stating the expected behaviour (directly, or heading a contiguous group of expects)"
+  ]
+}

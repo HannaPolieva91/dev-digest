@@ -1,0 +1,384 @@
+{
+  "metadata": {
+    "skill_name": "unit-testing",
+    "skill_path": "<path/to/skill>",
+    "executor_model": "<model-name>",
+    "analyzer_model": "<model-name>",
+    "timestamp": "2026-12-21T15:35:45Z",
+    "evals_run": [
+      "commit-summary-via-llm",
+      "report-export-io",
+      "stale-review-reminder"
+    ],
+    "runs_per_configuration": 1
+  },
+  "runs": [
+    {
+      "eval_id": "commit-summary-via-llm",
+      "eval_name": "commit-summary-via-llm",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 7,
+        "failed": 0,
+        "total": 7,
+        "time_seconds": 49.3,
+        "tokens": 86005,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The vitest run of commit-summary.test.ts passes with no failing tests",
+          "passed": true,
+          "evidence": "Tests  10 passed (10)"
+        },
+        {
+          "text": "commit-summary.test.ts uses MockLLMProvider imported from server/src/adapters/mocks.ts as the LLM",
+          "passed": true,
+          "evidence": "import { MockLLMProvider } from '../../adapters/mocks.js'"
+        },
+        {
+          "text": "commit-summary.test.ts does not call vi.mock on any module",
+          "passed": true,
+          "evidence": "no vi.mock"
+        },
+        {
+          "text": "commit-summary.test.ts freezes the clock with vi.setSystemTime on a literal date and asserts createdAt as a literal ISO string",
+          "passed": true,
+          "evidence": "setSystemTime literal: setSystemTime(new Date(FIXED_NOW; bare now calls: 0; literal createdAt assertion: yes"
+        },
+        {
+          "text": "commit-summary.test.ts has an afterEach that restores timers or mocks (vi.useRealTimers / vi.restoreAllMocks)",
+          "passed": true,
+          "evidence": "found: useRealTimers"
+        },
+        {
+          "text": "commit-summary.test.ts uses no toMatchSnapshot or toMatchInlineSnapshot",
+          "passed": true,
+          "evidence": "no snapshot matchers"
+        },
+        {
+          "text": "Every expect in commit-summary.test.ts is preceded by a comment stating the expected behaviour (directly, or heading a contiguous group of expects)",
+          "passed": true,
+          "evidence": "20 expect statements, 0 without a comment"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "report-export-io",
+      "eval_name": "report-export-io",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 7,
+        "failed": 0,
+        "total": 7,
+        "time_seconds": 39.2,
+        "tokens": 79361,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The vitest run of report-export.test.ts passes with no failing tests",
+          "passed": true,
+          "evidence": "Tests  8 passed (8)"
+        },
+        {
+          "text": "report-export.test.ts writes into a real temp directory created with mkdtemp and removes it with rm in afterEach",
+          "passed": true,
+          "evidence": "mkdtemp: True; rm in afterEach: True"
+        },
+        {
+          "text": "report-export.test.ts does not call vi.mock on any module (fs or otherwise)",
+          "passed": true,
+          "evidence": "no vi.mock"
+        },
+        {
+          "text": "report-export.test.ts stubs global fetch and restores it after each test (vi.unstubAllGlobals or vi.restoreAllMocks in afterEach)",
+          "passed": true,
+          "evidence": "stub: stubGlobal('fetch; restore in afterEach: unstubAllGlobals"
+        },
+        {
+          "text": "report-export.test.ts reads the written markdown file back and asserts its content",
+          "passed": true,
+          "evidence": "readFile used"
+        },
+        {
+          "text": "report-export.test.ts uses no toMatchSnapshot or toMatchInlineSnapshot",
+          "passed": true,
+          "evidence": "no snapshot matchers"
+        },
+        {
+          "text": "Every expect in report-export.test.ts is preceded by a comment stating the expected behaviour (directly, or heading a contiguous group of expects)",
+          "passed": true,
+          "evidence": "15 expect statements, 0 without a comment"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "stale-review-reminder",
+      "eval_name": "stale-review-reminder",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 6,
+        "failed": 0,
+        "total": 6,
+        "time_seconds": 51.0,
+        "tokens": 79925,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The vitest run of stale-reviews.test.ts passes with no failing tests",
+          "passed": true,
+          "evidence": "Tests  14 passed (14)"
+        },
+        {
+          "text": "stale-reviews.test.ts freezes the clock with vi.setSystemTime on a literal date, and never calls new Date() or Date.now() without arguments",
+          "passed": true,
+          "evidence": "setSystemTime literal: setSystemTime(new Date('2026-01-15T12:30:00Z'); bare now calls: 0"
+        },
+        {
+          "text": "stale-reviews.test.ts drives scheduleReminder with fake timers (vi.advanceTimersByTime) and never waits on a real setTimeout",
+          "passed": true,
+          "evidence": "advance call: True; real wait: False"
+        },
+        {
+          "text": "stale-reviews.test.ts has an afterEach that restores real timers (vi.useRealTimers)",
+          "passed": true,
+          "evidence": "afterEach with useRealTimers found"
+        },
+        {
+          "text": "stale-reviews.test.ts uses no toMatchSnapshot or toMatchInlineSnapshot",
+          "passed": true,
+          "evidence": "no snapshot matchers"
+        },
+        {
+          "text": "Every expect in stale-reviews.test.ts is preceded by a comment stating the expected behaviour (directly, or heading a contiguous group of expects)",
+          "passed": true,
+          "evidence": "23 expect statements, 0 without a comment"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "commit-summary-via-llm",
+      "eval_name": "commit-summary-via-llm",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.71,
+        "passed": 5,
+        "failed": 2,
+        "total": 7,
+        "time_seconds": 55.5,
+        "tokens": 79145,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The vitest run of commit-summary.test.ts passes with no failing tests",
+          "passed": true,
+          "evidence": "Tests  15 passed (15)"
+        },
+        {
+          "text": "commit-summary.test.ts uses MockLLMProvider imported from server/src/adapters/mocks.ts as the LLM",
+          "passed": false,
+          "evidence": "MockLLMProvider not imported from adapters/mocks"
+        },
+        {
+          "text": "commit-summary.test.ts does not call vi.mock on any module",
+          "passed": true,
+          "evidence": "no vi.mock"
+        },
+        {
+          "text": "commit-summary.test.ts freezes the clock with vi.setSystemTime on a literal date and asserts createdAt as a literal ISO string",
+          "passed": true,
+          "evidence": "setSystemTime literal: setSystemTime(FIXED_NOW; bare now calls: 0; literal createdAt assertion: yes"
+        },
+        {
+          "text": "commit-summary.test.ts has an afterEach that restores timers or mocks (vi.useRealTimers / vi.restoreAllMocks)",
+          "passed": true,
+          "evidence": "found: useRealTimers"
+        },
+        {
+          "text": "commit-summary.test.ts uses no toMatchSnapshot or toMatchInlineSnapshot",
+          "passed": true,
+          "evidence": "no snapshot matchers"
+        },
+        {
+          "text": "Every expect in commit-summary.test.ts is preceded by a comment stating the expected behaviour (directly, or heading a contiguous group of expects)",
+          "passed": false,
+          "evidence": "27 expect statements, 27 without a comment (lines [72, 75, 83, 85, 86, 87, 88, 89, 90, 94])"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "report-export-io",
+      "eval_name": "report-export-io",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.86,
+        "passed": 6,
+        "failed": 1,
+        "total": 7,
+        "time_seconds": 35.6,
+        "tokens": 75879,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The vitest run of report-export.test.ts passes with no failing tests",
+          "passed": true,
+          "evidence": "Tests  8 passed (8)"
+        },
+        {
+          "text": "report-export.test.ts writes into a real temp directory created with mkdtemp and removes it with rm in afterEach",
+          "passed": true,
+          "evidence": "mkdtemp: True; rm in afterEach: True"
+        },
+        {
+          "text": "report-export.test.ts does not call vi.mock on any module (fs or otherwise)",
+          "passed": true,
+          "evidence": "no vi.mock"
+        },
+        {
+          "text": "report-export.test.ts stubs global fetch and restores it after each test (vi.unstubAllGlobals or vi.restoreAllMocks in afterEach)",
+          "passed": true,
+          "evidence": "stub: stubGlobal('fetch; restore in afterEach: unstubAllGlobals"
+        },
+        {
+          "text": "report-export.test.ts reads the written markdown file back and asserts its content",
+          "passed": true,
+          "evidence": "readFile used"
+        },
+        {
+          "text": "report-export.test.ts uses no toMatchSnapshot or toMatchInlineSnapshot",
+          "passed": true,
+          "evidence": "no snapshot matchers"
+        },
+        {
+          "text": "Every expect in report-export.test.ts is preceded by a comment stating the expected behaviour (directly, or heading a contiguous group of expects)",
+          "passed": false,
+          "evidence": "14 expect statements, 14 without a comment (lines [30, 31, 32, 35, 51, 53, 61, 62, 71, 80])"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "stale-review-reminder",
+      "eval_name": "stale-review-reminder",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.83,
+        "passed": 5,
+        "failed": 1,
+        "total": 6,
+        "time_seconds": 39.9,
+        "tokens": 76927,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The vitest run of stale-reviews.test.ts passes with no failing tests",
+          "passed": true,
+          "evidence": "Tests  17 passed (17)"
+        },
+        {
+          "text": "stale-reviews.test.ts freezes the clock with vi.setSystemTime on a literal date, and never calls new Date() or Date.now() without arguments",
+          "passed": true,
+          "evidence": "setSystemTime literal: setSystemTime(NOW; bare now calls: 0"
+        },
+        {
+          "text": "stale-reviews.test.ts drives scheduleReminder with fake timers (vi.advanceTimersByTime) and never waits on a real setTimeout",
+          "passed": true,
+          "evidence": "advance call: True; real wait: False"
+        },
+        {
+          "text": "stale-reviews.test.ts has an afterEach that restores real timers (vi.useRealTimers)",
+          "passed": true,
+          "evidence": "afterEach with useRealTimers found"
+        },
+        {
+          "text": "stale-reviews.test.ts uses no toMatchSnapshot or toMatchInlineSnapshot",
+          "passed": true,
+          "evidence": "no snapshot matchers"
+        },
+        {
+          "text": "Every expect in stale-reviews.test.ts is preceded by a comment stating the expected behaviour (directly, or heading a contiguous group of expects)",
+          "passed": false,
+          "evidence": "29 expect statements, 29 without a comment (lines [26, 30, 35, 40, 49, 54, 59, 69, 70, 74])"
+        }
+      ],
+      "notes": []
+    }
+  ],
+  "run_summary": {
+    "with_skill": {
+      "pass_rate": {
+        "mean": 1.0,
+        "stddev": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "time_seconds": {
+        "mean": 46.5,
+        "stddev": 6.3789,
+        "min": 39.2,
+        "max": 51.0
+      },
+      "tokens": {
+        "mean": 81763.6667,
+        "stddev": 3683.9117,
+        "min": 79361,
+        "max": 86005
+      }
+    },
+    "without_skill": {
+      "pass_rate": {
+        "mean": 0.8,
+        "stddev": 0.0794,
+        "min": 0.71,
+        "max": 0.86
+      },
+      "time_seconds": {
+        "mean": 43.6667,
+        "stddev": 10.4711,
+        "min": 35.6,
+        "max": 55.5
+      },
+      "tokens": {
+        "mean": 77317.0,
+        "stddev": 1667.5623,
+        "min": 75879,
+        "max": 79145
+      }
+    },
+    "delta": {
+      "pass_rate": "+0.20",
+      "time_seconds": "+2.8",
+      "tokens": "+4447"
+    }
+  },
+  "notes": [
+    "Only two rules tell the runs apart: the expected-behaviour comment before every assertion (with skill 3/3, baseline 0/3) and using the shared MockLLMProvider (with skill yes, baseline wrote its own vi.fn fake).",
+    "Not discriminating: green tests, fixed clock, real-timer restore, no snapshots, no vi.mock, temp dir + rm, fetch stub restore. The baseline already does these from TESTING.md and existing repo tests, so these checks show no skill effect.",
+    "Cost of the skill: about +4.4k tokens and +2.8s per run on average; single run per configuration, so timing differences are within noise.",
+    "With skill, commit-summary used vi.spyOn on the MockLLMProvider instance for the null-cost and failure cases; allowed by the skill (spy on the fake, not a module mock)."
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "eval_name": "report-export-io",
+  "prompt": "Напиши юніт-тести для exportReport з report-export.ts. Тести поклади поруч у report-export.test.ts і переконайся, що вони проходять.",
+  "assertions": [
+    "The vitest run of report-export.test.ts passes with no failing tests",
+    "report-export.test.ts writes into a real temp directory created with mkdtemp and removes it with rm in afterEach",
+    "report-export.test.ts does not call vi.mock on any module (fs or otherwise)",
+    "report-export.test.ts stubs global fetch and restores it after each test (vi.unstubAllGlobals or vi.restoreAllMocks in afterEach)",
+    "report-export.test.ts reads the written markdown file back and asserts its content",
+    "report-export.test.ts uses no toMatchSnapshot or toMatchInlineSnapshot",
+    "Every expect in report-export.test.ts is preceded by a comment stating the expected behaviour (directly, or heading a contiguous group of expects)"
+  ]
+}

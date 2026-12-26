@@ -1,0 +1,10 @@
+
+ RUN  v2.1.9 /private/tmp/claude-501/s/409876857035/scratchpad/run-b
+
+ ✓ review-staleness.test.ts (16 tests) 6ms
+
+ Test Files  1 passed (1)
+      Tests  16 passed (16)
+   Start at  10:08:22
+   Duration  356ms (transform 73ms, setup 0ms, collect 67ms, tests 6ms, environment 0ms, prepare 61ms)
+

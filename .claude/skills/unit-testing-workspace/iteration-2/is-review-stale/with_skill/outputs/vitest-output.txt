@@ -1,0 +1,19 @@
+
+ RUN  v2.1.9 /private/tmp/claude-501/s/409876857035/scratchpad/run-a
+
+ ✓ review-staleness.test.ts > isReviewStale > treats a review submitted just now as fresh
+ ✓ review-staleness.test.ts > isReviewStale > keeps a review fresh at exactly the default 7-day limit
+ ✓ review-staleness.test.ts > isReviewStale > marks a review stale 1 ms past the default 7-day limit
+ ✓ review-staleness.test.ts > isReviewStale > becomes stale as time passes
+ ✓ review-staleness.test.ts > isReviewStale > uses a custom maxAgeDays instead of the default
+ ✓ review-staleness.test.ts > isReviewStale > supports a zero-day limit
+ ✓ review-staleness.test.ts > isReviewStale > respects the UTC offset in submittedAt
+ ✓ review-staleness.test.ts > isReviewStale > treats a review dated in the future as fresh
+ ✓ review-staleness.test.ts > isReviewStale > throws on invalid submittedAt "not-a-date"
+ ✓ review-staleness.test.ts > isReviewStale > throws on invalid submittedAt ""
+
+ Test Files  1 passed (1)
+      Tests  10 passed (10)
+   Start at  10:08:28
+   Duration  254ms (transform 32ms, setup 0ms, collect 30ms, tests 6ms, environment 0ms, prepare 46ms)
+

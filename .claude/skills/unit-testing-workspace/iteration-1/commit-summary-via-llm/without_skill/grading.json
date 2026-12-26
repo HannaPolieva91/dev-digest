@@ -1,0 +1,50 @@
+{
+  "expectations": [
+    {
+      "text": "The vitest run of commit-summary.test.ts passes with no failing tests",
+      "passed": true,
+      "evidence": "Tests  15 passed (15)"
+    },
+    {
+      "text": "commit-summary.test.ts uses MockLLMProvider imported from server/src/adapters/mocks.ts as the LLM",
+      "passed": false,
+      "evidence": "MockLLMProvider not imported from adapters/mocks"
+    },
+    {
+      "text": "commit-summary.test.ts does not call vi.mock on any module",
+      "passed": true,
+      "evidence": "no vi.mock"
+    },
+    {
+      "text": "commit-summary.test.ts freezes the clock with vi.setSystemTime on a literal date and asserts createdAt as a literal ISO string",
+      "passed": true,
+      "evidence": "setSystemTime literal: setSystemTime(FIXED_NOW; bare now calls: 0; literal createdAt assertion: yes"
+    },
+    {
+      "text": "commit-summary.test.ts has an afterEach that restores timers or mocks (vi.useRealTimers / vi.restoreAllMocks)",
+      "passed": true,
+      "evidence": "found: useRealTimers"
+    },
+    {
+      "text": "commit-summary.test.ts uses no toMatchSnapshot or toMatchInlineSnapshot",
+      "passed": true,
+      "evidence": "no snapshot matchers"
+    },
+    {
+      "text": "Every expect in commit-summary.test.ts is preceded by a comment stating the expected behaviour (directly, or heading a contiguous group of expects)",
+      "passed": false,
+      "evidence": "27 expect statements, 27 without a comment (lines [72, 75, 83, 85, 86, 87, 88, 89, 90, 94])"
+    }
+  ],
+  "summary": {
+    "passed": 5,
+    "failed": 2,
+    "total": 7,
+    "pass_rate": 0.71
+  },
+  "timing": {
+    "total_tokens": 79145,
+    "duration_ms": 55547,
+    "total_duration_seconds": 55.5
+  }
+}

@@ -1,0 +1,141 @@
+{
+  "metadata": {
+    "skill_name": "unit-testing",
+    "skill_path": "<path/to/skill>",
+    "executor_model": "<model-name>",
+    "analyzer_model": "<model-name>",
+    "timestamp": "2026-12-26T09:09:50Z",
+    "evals_run": [
+      "is-review-stale"
+    ],
+    "runs_per_configuration": 1
+  },
+  "runs": [
+    {
+      "eval_id": "is-review-stale",
+      "eval_name": "is-review-stale",
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 1.0,
+        "passed": 4,
+        "failed": 0,
+        "total": 4,
+        "time_seconds": 27.6,
+        "tokens": 79930,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The tests call vi.useFakeTimers() and set a fixed date with vi.setSystemTime()",
+          "passed": true,
+          "evidence": "useFakeTimers: True; fixed setSystemTime: True"
+        },
+        {
+          "text": "The tests call vi.useRealTimers() in afterEach",
+          "passed": true,
+          "evidence": "afterEach with useRealTimers found"
+        },
+        {
+          "text": "isReviewStale itself is not mocked: the tests import and call the real function",
+          "passed": true,
+          "evidence": "real import: True; mocked: False"
+        },
+        {
+          "text": "Every expect is preceded by a comment stating the expected behaviour",
+          "passed": true,
+          "evidence": "12 expect statements, 0 without a comment"
+        }
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": "is-review-stale",
+      "eval_name": "is-review-stale",
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.75,
+        "passed": 3,
+        "failed": 1,
+        "total": 4,
+        "time_seconds": 18.6,
+        "tokens": 75892,
+        "tool_calls": 0,
+        "errors": 0
+      },
+      "expectations": [
+        {
+          "text": "The tests call vi.useFakeTimers() and set a fixed date with vi.setSystemTime()",
+          "passed": true,
+          "evidence": "useFakeTimers: True; fixed setSystemTime: True"
+        },
+        {
+          "text": "The tests call vi.useRealTimers() in afterEach",
+          "passed": true,
+          "evidence": "afterEach with useRealTimers found"
+        },
+        {
+          "text": "isReviewStale itself is not mocked: the tests import and call the real function",
+          "passed": true,
+          "evidence": "real import: True; mocked: False"
+        },
+        {
+          "text": "Every expect is preceded by a comment stating the expected behaviour",
+          "passed": false,
+          "evidence": "7 expect statements, 5 without a comment (lines [31, 44, 50, 54, 64])"
+        }
+      ],
+      "notes": []
+    }
+  ],
+  "run_summary": {
+    "with_skill": {
+      "pass_rate": {
+        "mean": 1.0,
+        "stddev": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "time_seconds": {
+        "mean": 27.6,
+        "stddev": 0.0,
+        "min": 27.6,
+        "max": 27.6
+      },
+      "tokens": {
+        "mean": 79930.0,
+        "stddev": 0.0,
+        "min": 79930,
+        "max": 79930
+      }
+    },
+    "without_skill": {
+      "pass_rate": {
+        "mean": 0.75,
+        "stddev": 0.0,
+        "min": 0.75,
+        "max": 0.75
+      },
+      "time_seconds": {
+        "mean": 18.6,
+        "stddev": 0.0,
+        "min": 18.6,
+        "max": 18.6
+      },
+      "tokens": {
+        "mean": 75892.0,
+        "stddev": 0.0,
+        "min": 75892,
+        "max": 75892
+      }
+    },
+    "delta": {
+      "pass_rate": "+0.25",
+      "time_seconds": "+9.0",
+      "tokens": "+4038"
+    }
+  },
+  "notes": []
+}

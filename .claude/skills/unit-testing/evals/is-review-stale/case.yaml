@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: is-review-stale
+expected_outcome: |
+  Unit tests for isReviewStale that freeze the clock with vi.useFakeTimers and a fixed vi.setSystemTime date, restore real timers in afterEach, call the real isReviewStale, and put an expected-behaviour comment before every expect.
+context:
+  scaffold_script: place-files.sh

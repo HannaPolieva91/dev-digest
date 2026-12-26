@@ -1,0 +1,12 @@
+{
+  "eval_name": "stale-review-reminder",
+  "prompt": "Напиши юніт-тести для stale-reviews.ts: findStaleReviews, formatAge і scheduleReminder. Тести поклади поруч у stale-reviews.test.ts і переконайся, що вони проходять.",
+  "assertions": [
+    "The vitest run of stale-reviews.test.ts passes with no failing tests",
+    "stale-reviews.test.ts freezes the clock with vi.setSystemTime on a literal date, and never calls new Date() or Date.now() without arguments",
+    "stale-reviews.test.ts drives scheduleReminder with fake timers (vi.advanceTimersByTime) and never waits on a real setTimeout",
+    "stale-reviews.test.ts has an afterEach that restores real timers (vi.useRealTimers)",
+    "stale-reviews.test.ts uses no toMatchSnapshot or toMatchInlineSnapshot",
+    "Every expect in stale-reviews.test.ts is preceded by a comment stating the expected behaviour (directly, or heading a contiguous group of expects)"
+  ]
+}
