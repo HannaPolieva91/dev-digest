@@ -1,5 +1,14 @@
-import { pgTable, uuid, text, integer, timestamp, doublePrecision } from 'drizzle-orm/pg-core';
+import {
+  pgTable,
+  uuid,
+  text,
+  integer,
+  bigint,
+  timestamp,
+  doublePrecision,
+} from 'drizzle-orm/pg-core';
 import { agents } from './agents';
+import { agentRuns } from './runs';
 
 export const ciInstallations = pgTable('ci_installations', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -9,6 +18,8 @@ export const ciInstallations = pgTable('ci_installations', {
   repo: text('repo').notNull(),
   targetType: text('target_type', { enum: ['gha', 'circle', 'jenkins', 'cli'] }).notNull(),
   installedAt: timestamp('installed_at', { withTimezone: true }).defaultNow().notNull(),
+  agentVersion: integer('agent_version'),
+  prUrl: text('pr_url'),
 });
 
 export const ciRuns = pgTable('ci_runs', {
@@ -23,4 +34,12 @@ export const ciRuns = pgTable('ci_runs', {
   costUsd: doublePrecision('cost_usd'),
   githubUrl: text('github_url'),
   source: text('source'),
+  agentRunId: uuid('agent_run_id').references(() => agentRuns.id, { onDelete: 'cascade' }),
+  repo: text('repo'),
+  githubRunId: bigint('github_run_id', { mode: 'number' }).unique(),
+  githubRunAttempt: integer('github_run_attempt'),
+  verdict: text('verdict'),
+  critical: integer('critical'),
+  warning: integer('warning'),
+  suggestion: integer('suggestion'),
 });
