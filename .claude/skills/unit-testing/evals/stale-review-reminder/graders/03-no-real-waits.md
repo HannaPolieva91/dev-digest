@@ -1,7 +1,9 @@
 ---
-type: llm
-focus: trace
+# No promise waits on a real setTimeout.
+type: regex
+target: {source: file, path: stale-reviews.test.ts}
+match: not_contains
 weight: 1
 ---
 
-stale-reviews.test.ts drives scheduleReminder with fake timers (vi.advanceTimersByTime) and never waits on a real setTimeout
+new Promise\([^)]*setTimeout

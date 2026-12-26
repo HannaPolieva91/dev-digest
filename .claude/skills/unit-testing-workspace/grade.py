@@ -5,7 +5,7 @@ TEST = {
     'stale-review-reminder': 'stale-reviews.test.ts',
     'commit-summary-via-llm': 'commit-summary.test.ts',
     'report-export-io': 'report-export.test.ts',
-    'is-review-stale': 'review-staleness.test.ts',
+    'is-review-stale': 'stale-review.test.ts',
 }
 
 

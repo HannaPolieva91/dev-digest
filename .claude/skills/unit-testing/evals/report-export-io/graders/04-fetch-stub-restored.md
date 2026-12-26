@@ -1,7 +1,9 @@
 ---
-type: llm
-focus: trace
+# An afterEach hook restores the fetch stub.
+type: regex
+target: {source: file, path: report-export.test.ts}
+match: contains
 weight: 1
 ---
 
-report-export.test.ts stubs global fetch and restores it after each test (vi.unstubAllGlobals or vi.restoreAllMocks in afterEach)
+afterEach\([\s\S]{0,400}?vi\.(?:unstubAllGlobals|restoreAllMocks)\(

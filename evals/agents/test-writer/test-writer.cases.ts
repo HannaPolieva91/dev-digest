@@ -9,9 +9,9 @@ export const cases: AgentCase[] = [
     kind: "quality",
     prompt: `Напиши юніт-тести для функції isReviewStale. Поверни повний файл тестів у відповіді, файлів не створюй.
 
-review-staleness.ts:
+stale-review.ts:
 \`\`\`ts
-${fx("review-staleness.ts")}\`\`\``,
+${fx("stale-review.ts")}\`\`\``,
     practices: [
       "calls vi.useFakeTimers() and vi.setSystemTime(...)",
       "restores the timers with vi.useRealTimers() in afterEach",
