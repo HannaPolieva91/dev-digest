@@ -12,6 +12,7 @@ import repoIntel from './repo-intel/routes.js';
 import blast from './blast/routes.js';
 import share from './share/routes.js';
 import projectContext from './project-context/routes.js';
+import ci from './ci/routes.js';
 import multiAgent from './multi-agent/routes.js';
 
 /**
@@ -42,5 +43,6 @@ export const modules: Record<string, FastifyPluginAsync> = {
   blast,
   share,
   projectContext,
+  ci,
   multiAgent,
 };

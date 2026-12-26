@@ -30,6 +30,10 @@ export interface PrContext {
   /** True when the PR head is a fork — informational only; the workflow
    *  itself is responsible for never scheduling this job for fork PRs. */
   isFork: boolean;
+  /** PR head commit (not `GITHUB_SHA`, which is the merge commit); null when absent. */
+  headSha: string | null;
+  /** Id of the repository running the workflow; null when absent. */
+  repositoryId: number | null;
 }
 
 interface PullRequestEventPayload {
@@ -37,8 +41,9 @@ interface PullRequestEventPayload {
     number?: number;
     title?: string;
     body?: string | null;
-    head?: { repo?: { fork?: boolean } | null };
+    head?: { sha?: string; repo?: { fork?: boolean } | null };
   };
+  repository?: { id?: number };
 }
 
 function readEventPayload(
@@ -90,5 +95,7 @@ export function resolvePrContext(
     title: pr?.title ?? '',
     body: pr?.body ?? '',
     isFork: pr?.head?.repo?.fork ?? false,
+    headSha: pr?.head?.sha ?? null,
+    repositoryId: event?.repository?.id ?? null,
   };
 }

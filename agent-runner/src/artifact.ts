@@ -1,8 +1,8 @@
-import type { Finding } from '@devdigest/shared';
+import type { Finding, Verdict } from '@devdigest/shared';
 import { CiResultArtifact } from '@devdigest/shared';
 import { RunnerError } from './errors.js';
 
-/** Runner version string embedded in every artifact (informational only). */
+/** Fallback `version` for manifests written without `runner_version`. */
 export const RUNNER_VERSION = '1';
 
 export interface BuildResultArtifactInput {
@@ -11,6 +11,15 @@ export interface BuildResultArtifactInput {
   durationMs: number;
   agent: string;
   prNumber: number;
+  commitSha: string | null;
+  repositoryId: number | null;
+  verdict: Verdict;
+  model: string;
+  manifestVersion: number | undefined;
+  runnerVersion: string | undefined;
+  tokensIn: number;
+  tokensOut: number;
+  grounding: string;
 }
 
 function severityCounts(findings: Finding[]): { critical: number; warning: number; suggestion: number } {
@@ -39,8 +48,16 @@ export function buildResultArtifact(input: BuildResultArtifactInput): CiResultAr
     cost_usd: input.costUsd,
     duration_ms: input.durationMs,
     agent: input.agent,
-    version: RUNNER_VERSION,
+    version: input.runnerVersion ?? RUNNER_VERSION,
     pr_number: input.prNumber,
+    commit_sha: input.commitSha,
+    repository_id: input.repositoryId,
+    verdict: input.verdict,
+    model: input.model,
+    manifest_version: input.manifestVersion,
+    tokens_in: input.tokensIn,
+    tokens_out: input.tokensOut,
+    grounding: input.grounding,
   };
   const result = CiResultArtifact.safeParse(candidate);
   if (!result.success) {
